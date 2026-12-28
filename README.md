@@ -1,6 +1,6 @@
 # KeepSake
 
-[Download v1.3 test APK](https://github.com/parvgotnerfed-dev/keepsake/raw/refs/heads/main/downloads/KeepSake-1.3-debug.apk) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download v1.3 test APK](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v1.3/KeepSake-1.3-debug.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
