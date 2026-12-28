@@ -57,19 +57,15 @@ Google consent, upload and restore require your own client registration, a netwo
 
 [Android authorization](https://developer.android.com/identity/authorization) · [Signing fingerprints](https://developers.google.com/android/guides/client-auth) · [Drive app data](https://developers.google.com/workspace/drive/api/guides/appdata) · [Google API user data policy](https://developers.google.com/terms/api-services-user-data-policy).
 
-## Publish the legal pages
+## Website and Google OAuth links
 
-The supplied pages are ready to host. They are not live until you publish them. The public contact is parvsrivastava626@gmail.com. Review the policy, terms and Google consent disclosures before release, especially if you add telemetry, accounts, sharing or other services.
+GitHub Pages publishes the `docs/` directory on the `main` branch. The public support contact is parvsrivastava626@gmail.com. Use the following URLs in Google Auth Platform once the site has deployed.
 
-1. Push the contents of this directory to the root of a public GitHub repository. The included `.gitignore` excludes local builds, credentials and exports. Review staged files before committing.
-2. In the repository, open **Settings → Pages**. Choose **Deploy from a branch**, branch **main**, folder **/docs**, then save.
-3. Check the URLs in a signed-out browser. If the owner is `parvgotnerfed-dev` and the repository is named exactly `keepsake`, these are the expected paths. Change the owner or repository segment if needed.
-
-| Field | Example URL after publication |
+| Field | URL |
 | --- | --- |
-| Application home | `https://parvgotnerfed-dev.github.io/keepsake/` |
-| Privacy policy | `https://parvgotnerfed-dev.github.io/keepsake/PRIVACY_POLICY.html` |
-| Terms of service | `https://parvgotnerfed-dev.github.io/keepsake/TERMS_OF_SERVICE.html` |
+| Application home | [KeepSake](https://parvgotnerfed-dev.github.io/keepsake/) |
+| Privacy policy | [Privacy policy](https://parvgotnerfed-dev.github.io/keepsake/PRIVACY_POLICY.html) |
+| Terms of service | [Terms of service](https://parvgotnerfed-dev.github.io/keepsake/TERMS_OF_SERVICE.html) |
 
 The homepage, stylesheet and standalone HTML documents are in `docs/`. Google may require domain ownership verification before public release. Use a domain you control if required. The canonical legal text lives in [PRIVACY_POLICY.md](PRIVACY_POLICY.md) and [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md). After editing it, run `python3 tools/legal.py` and commit the refreshed HTML and offline copies. Rebuild the app to include those changes.
 
