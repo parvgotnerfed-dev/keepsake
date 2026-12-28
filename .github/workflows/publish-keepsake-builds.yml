@@ -20,7 +20,7 @@ jobs:
           publish() {
             local version="$1" ref="$2" digest="$3" latest="$4" note="$5"
             local file="KeepSake-$version-debug.apk"
-            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GH_REPO/contents/downloads/$file?ref=$ref" > "$file"
+            curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/$ref/downloads/$file" -o "$file"
             echo "$digest  $file" | sha256sum --check
             printf '%s\n\n%s\n\n%s\n' "$note" "Android 8.0+ test build. Download the APK under Assets. Export and verify an encrypted backup before uninstalling an older build. Versions 1.2 and 1.3 use different signing keys." "SHA-256  $digest" > notes.md
             if ! gh release view "v$version" >/dev/null 2>&1; then
