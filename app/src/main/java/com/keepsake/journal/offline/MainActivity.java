@@ -1,6 +1,11 @@
 package com.keepsake.journal.offline;
 
 import android.Manifest;
+import android.accounts.Account;
+import androidx.credentials.*;
+import androidx.credentials.exceptions.*;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import android.content.*;
@@ -28,6 +33,9 @@ public final class MainActivity extends ComponentActivity {
     WebView web;
     Journal journal;
     Media media;
+    final CancellationSignal accountSignal = new CancellationSignal();
+    SharedPreferences accountPrefs(){return getSharedPreferences("google_account",MODE_PRIVATE);}
+    String email(){return accountPrefs().getString("email","");}
     int pending;
     JSONObject request;
     volatile boolean away,destroyed;
@@ -106,7 +114,7 @@ public final class MainActivity extends ComponentActivity {
                     JSONObject a=new JSONObject(json);boolean hidden=a.optBoolean("hidden");
                     Object result=true;
                     switch(op){
-                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current());break;
+                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("googleEmail",email());break;
                         case "icon": result=icons.select(a.getInt("index"));break;
                         case "tasks": result=journal.tasks.change(a);break;
                         case "completion": result=journal.tasks.completion(a.getString("month"));break;
@@ -140,7 +148,7 @@ public final class MainActivity extends ComponentActivity {
                         case "stop": media.stop();break;
                         case "finish": result=media.finish();break;
                         case "cancelRec": media.cancel();break;
-                        case "record":case "pick":case "backup":runOnUiThread(()->begin(id,op,a));return;
+                        case "googleIn":case "googleOut":case "record":case "pick":case "backup":runOnUiThread(()->begin(id,op,a));return;
                         case "audio": audio(a);break;
                         case "exit":runOnUiThread(()->moveTaskToBack(true));break;
                         default:throw new IOException("Unavailable action.");
@@ -178,7 +186,9 @@ public final class MainActivity extends ComponentActivity {
         if(pending!=0){reply(id,null,"Finish the open request first.");return;}
         pending=id;request=a;
         try{
-            if(op.equals("record")){
+            if(op.equals("googleIn") || op.equals("googleOut")){
+                googleAccount(op.equals("googleOut"));
+            }else if(op.equals("record")){
                 if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);
                 else mic();
@@ -186,7 +196,12 @@ public final class MainActivity extends ComponentActivity {
                 startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(a.optString("purpose").equals("file")?"*/*":"image/*"),PICK);
             }else if(a.optBoolean("drive")){
-                AuthorizationRequest auth=AuthorizationRequest.builder().setRequestedScopes(Collections.singletonList(new Scope(Drive.SCOPE))).build();
+                String selected=email();
+                if(selected.isEmpty() || !selected.equals(a.optString("account"))){
+                    cancel("Choose your Google account again.");return;
+                }
+                AuthorizationRequest auth=AuthorizationRequest.builder()
+                    .setAccount(new Account(selected,"com.google")).setRequestedScopes(Collections.singletonList(new Scope(Drive.SCOPE))).build();
                 Identity.getAuthorizationClient(this).authorize(auth).addOnSuccessListener(this::authorized)
                     .addOnFailureListener(e->cancel("Check Google Play services and OAuth setup."));
             }else{
@@ -197,6 +212,53 @@ public final class MainActivity extends ComponentActivity {
                 startActivityForResult(file,LOCAL);
             }
         }catch(Exception e){cancel("This device can’t open that request.");}
+    }
+    void accountResult(String selected){
+        if(destroyed)return;
+        accountPrefs().edit().putString("email",selected).apply();
+        int id=pending;pending=0;request=null;
+        reply(id,new JSONObject(Collections.singletonMap("email",selected)),null);
+    }
+    void googleAccount(boolean logout){
+        CredentialManager manager=CredentialManager.create(this);
+        Executor main=androidx.core.content.ContextCompat.getMainExecutor(this);
+        if(logout){
+            manager.clearCredentialStateAsync(new ClearCredentialStateRequest(),accountSignal,main,
+                new CredentialManagerCallback<Void,ClearCredentialException>(){
+                    public void onResult(Void value){accountResult("");}
+                    public void onError(ClearCredentialException e){
+                        accountResult("");
+                        if(!destroyed)Toast.makeText(MainActivity.this,"Signed out locally. Google may remember your selection.",Toast.LENGTH_LONG).show();
+                    }
+                });
+            return;
+        }
+        if(BuildConfig.GOOGLE_WEB_ID.isEmpty()){
+            cancel("Google sign-in needs a Web client ID in this build.");return;
+        }
+        GetSignInWithGoogleOption option=new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_ID).build();
+        GetCredentialRequest input=new GetCredentialRequest.Builder().addCredentialOption(option).build();
+        manager.getCredentialAsync(this,input,accountSignal,main,
+            new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>(){
+                public void onResult(GetCredentialResponse result){
+                    if(destroyed)return;
+                    try{
+                        Credential credential=result.getCredential();
+                        if(credential instanceof CustomCredential &&
+                           GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())){
+                            String selected=GoogleIdTokenCredential.createFrom(credential.getData()).getId();
+                            if(!selected.isEmpty()){accountResult(selected);return;}
+                        }
+                    }catch(Exception ignored){}
+                    cancel("Couldn’t read the Google account. Try again.");
+                }
+                public void onError(GetCredentialException e){
+                    if(destroyed)return;
+                    if(e instanceof GetCredentialCancellationException)cancel("Cancelled");
+                    else if(e instanceof NoCredentialException)cancel("Add a Google account in Android settings first.");
+                    else cancel("Sign-in failed. Check connectivity, Google Play services and OAuth setup.");
+                }
+            });
     }
     void authorized(AuthorizationResult auth){
         if(destroyed||pending==0)return;
@@ -225,6 +287,7 @@ public final class MainActivity extends ComponentActivity {
     }
     @Override protected void onActivityResult(int code,int status,Intent data){
         super.onActivityResult(code,status,data);
+        if(code!=PICK && code!=GOOGLE && code!=LOCAL)return;
         if(pending==0)return;
         if(status!=RESULT_OK||data==null){cancel("Cancelled");return;}
         try{
@@ -270,7 +333,7 @@ public final class MainActivity extends ComponentActivity {
         super.onStop();
     }
     @Override protected void onDestroy(){
-        destroyed=true;web.removeJavascriptInterface("Keep");web.destroy();
+        destroyed=true;accountSignal.cancel();web.removeJavascriptInterface("Keep");web.destroy();
         io.execute(()->{if(ambient!=null)ambient.release();if(journal!=null)journal.close();});
         io.shutdown();super.onDestroy();
     }

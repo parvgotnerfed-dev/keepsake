@@ -1,6 +1,6 @@
 # KeepSake Privacy Policy
 
-Effective 28 December 2026 · Android package `com.keepsake.journal.offline`
+Effective 29 December 2026 · Android package `com.keepsake.journal.offline`
 
 KeepSake is an offline journal. You can write, use the vault, customize the app and view insights without an account. The developer does not operate a server that receives your journal. KeepSake has no advertising, analytics or tracking SDKs.
 
@@ -16,13 +16,17 @@ The Android picker gives KeepSake access to files you select. KeepSake requests 
 
 Importing, playing or opening files and creating or restoring a backup can produce readable temporary files in the app’s private cache. Temporary working files are removed after use or on a later startup. If you choose an external viewer, it receives access to a readable copy. Your chosen viewer or file provider may keep or transmit that copy under its own privacy policy.
 
+## Optional Google sign-in
+
+If you choose Sign in with Google, Android Credential Manager and Google handle account selection. KeepSake saves the selected email in private app storage to display the account and direct Drive requests. It does not store the Google ID token, include the email selection in backups or send credentials to a developer server. Switching accounts changes the destination for future Drive actions. It does not switch local journals. Signing out removes the local selection and asks Credential Manager to clear the session. It does not delete backups or revoke previous Google permissions.
+
 ## Optional Google Drive access
 
-Google authorization starts only when you choose a Drive backup or restore. Google Play services handles account selection and consent. KeepSake uses the `drive.appdata` scope to look up its named archive in the private Drive app data folder and read, create or replace it. KeepSake does not request general access to the other files in your Drive. The app uses the Google access token for the requested operation and does not save it in the journal. Google may remember your consent.
+Drive authorization starts only when you choose a Drive backup or restore. Google Play services handles account selection and consent. KeepSake uses the `drive.appdata` scope to look up its named archive in the private Drive app data folder and read, create or replace it. KeepSake does not request general access to the other files in your Drive. The app uses the Google access token for the requested operation and does not save it in the journal. Google may remember your consent.
 
 The encrypted snapshot contains saved entries, tasks, the PIN-protected vault, attachments, thumbnails, wallpaper and preferences. The backup passphrase is used locally. KeepSake does not send the passphrase or vault PIN to Google. Google processes encrypted content, file metadata, account and connection information when you use this service. See the [Google Privacy Policy](https://policies.google.com/privacy).
 
-KeepSake uses information obtained through Google APIs only to provide the backup and restore features you request. Its use and transfer of this information follow the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. The developer does not sell Google user data, use it for advertising or provide it to data brokers.
+KeepSake uses information obtained through Google APIs only to select your account and provide the backup and restore features you request. Its use and transfer of this information follow the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. The developer does not sell Google user data, use it for advertising or provide it to data brokers.
 
 ## Retention, deletion and control
 

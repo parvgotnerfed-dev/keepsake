@@ -19,6 +19,25 @@ function sound(){
  bindVolume($('#volume'));
 }
 const cutoff=()=>String(Math.floor(pref.cut/60)).padStart(2,'0')+':'+String(pref.cut%60).padStart(2,'0');
+let googleEmail='';
+async function googleAccount(op){
+ const result=await api(op);
+ googleEmail=result.email;
+ if(route==='settings'){
+   const y=scrollY;
+   $('main').innerHTML=settings();
+   window.scrollTo(0,y);
+ }
+ say(googleEmail?'Google account selected':'Signed out on this device');
+}
+function googlePanel(){
+ const signIn=btn('google','<img alt="" width="20" height="20" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAEf0lEQVR4Ae1XA3gjaxS9a9u2nX9mvZsM1kymz7Zt27b9XjJrK22fbdvMpA7q9n/3z/etp4M0WpzvO3Wbc+49994p7A84iLypU9vkidyioMTdERS5rQGB/IgsQVYHBL4mKPHhoMD/EhRJjiby92oiySqePr0DpBP0OmgYEy3ya1FcOYqkdhiQSFVQIFs0mfPQQw5pBKkEVvqwgMh/x4Qkgqxj2LnDky9cnjQEK/dG3GJNiEV5PSBxAyEZwOwej1GJJkCoWbRCbEYSl3WABmzwEizUnCJ/ckLEY1ufSbV4Nl+ak+9e/9gI3D37rHjcNCfGK0IT+IqAxH+PH7+Dc/OWJpFvghIpS5n4PIEbZndg2fBhbh8JypyTHjKy6V5xdDobo6kpmsTfh++LkiY+lnuJe9PGDq/WJO7uIue49mARhTJpxxYDu9IJFb/9SNnI67/aLDIN4gQWSsYD9h4Tn7DHg+jjnb7R5o+vMTUgkF//FSb0g0xCVXbTJVU5TWjF2ha08LiRBnnnizTnhMGQaajMbryeGYhxW1Nacll/XQOYeQUyDbWboW2Fv0klE78row92oXlzya7V3wSZiKqcpkuZYD1WqG1o/iFjYwbyZJ7LTAPZTe5iYuti5eZmtPiiAd9CpgLj42dCDU3kNL4SbEK8JUITy9BH+h3wN/rZ1EBu45npNuC6JVJQVwfCZgZqt0HXdBtgnPtAbTM9A7VmBtihywQDzutCnfdpA/Id0Z77dIRYB+IbYn9jZyYYOOQ62nTvDmQ32WZhjV6VdgM3RQpBDyjwTiPxRdktaq5Zw38ANiHcEr7eKsVbws/Efwdymy6uS/z32zrRpSvmUk5VqMOrTIIkwXVz6EwzA2j0OdBD7dvQpiKnSfme4jdsGkCnq0tj4mP0KVshSRBuibxlauDm6KlQFzDja7cLL81pRm9dS5jovenzHAYJBkZjhpUZmHVT2QCDB7pGC5n4v/1t6HGrRH3xjF53MXnFMxwSBOd1tDkO51cW8v+Z6b+U/o19f5aXL9wu1sjEHw7f0kFQT1x3HW2I0VGZQAv5vwDMQNSsQ5hAi9SIT3HFX3mtteuW8GqL6zMk317YDqyAU92vWTfhriGq52HyyhGdwQawg4v55y/80XXHHxZvQPhGsIpJr3iGoLCIdRNIrxLF9087fMrssS8e3UonKw15rzLKoXouwiXw5fbf4185js68931j8TeH/pp1V20rsAN8kWPMhevT4XVXI3/Fm/EhGnsPP/4eWVrXz/NqFp326CusyvrZvzUyH+IB7vw7TMQmlFOevYkKtwf32PvhOyBuUGiAnXg8lSYmvnwGdd397XYDK9mWAkT9TKie21NpwuE9tHr6g9nLyBO0CSQKmNOjTAY7YSSqcicbekg02OFiKzZpwr3uv3Elz4dkAyOlOFT31wmLjOouwarfMHL5Ia0hZcDZ4L3uubj3V+qsSKu34xNcEueR5Ye0g3SCHS5cufOIT7kV329Ccd+xBz68A1XsUuP7ELsLLH6xq61mHTvxJXdv2A9wEP8Dfp0Z4ksPIgkAAAAASUVORK5CYII=">Sign in with Google','','full google','googleIn');
+ return `<section class="card col"><h3>Google account</h3>
+ ${googleEmail?`<b style="overflow-wrap:anywhere">${esc(googleEmail)}</b><p>Signing out leaves your journal and Drive snapshot in place.</p>
+ <div class="row">${btn('google','Switch account','','grow','googleIn')+btn('google','Sign out','','quiet','googleOut')}</div>`:
+ `<p>Optional for encrypted Drive backups. Your journal stays on this device until you choose to back it up.</p>${signIn}`}
+ </section>`;
+}
 function settings(){
  return title('Settings')+`<div class="col">
  ${btn('go',icon('studio',29)+'<div class="grow"><h3>Studio</h3><small>Skins, app icons and backgrounds</small></div>'+icon('next'),'','card left full','studio')}
@@ -28,12 +47,13 @@ function settings(){
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>
  ${btn('unlock','Private vault','lock','quiet full left')+(stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):'')+btn('wrapped','Preview Quarterly Wrapped','spark','quiet full left',0)}
  </section>
+ ${googlePanel()}
  <section class="card col"><h3>Encrypted backups</h3><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
  <span class="cap">On this device</span><div class="row">${btn('backup','Export','download','grow','export')+btn('backup','Restore','undo','grow','restore')}</div>
- <span class="cap">Google Drive · Optional</span><p>Sign in with Google to keep one encrypted snapshot in your private app folder.</p>
+ <span class="cap">Google Drive · Optional</span><p>${googleEmail?'One encrypted snapshot in your private app folder.':'Choose an account before backing up or restoring.'}</p>
  ${btn('backup','Back up to Google Drive','lock','primary','drive')+btn('backup','Restore from Drive','undo','','drive-restore')}
  <small>Manual backup only. No background uploads.</small></section>
- <section class="card"><h3>About KeepSake</h3><p>1.2.0 · com.keepsake.journal.offline</p>
+ <section class="card"><h3>About KeepSake</h3><p>1.3.0 · com.keepsake.journal.offline</p>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
 }
 document.addEventListener('change',async e=>{
@@ -63,9 +83,14 @@ function pinPrompt(move=false){
     }finally{delete $('#overlay').dataset.busy;b.textContent=move?'Save privately':create?'Create vault':'Unlock'}
  };
 }
-function backup(which){
+async function backup(which){
  const restore=which.includes('restore'),drive=which.includes('drive');
- modal(restore?'Restore a snapshot':'Create a backup',`<p>${drive?'Google will ask for access to KeepSake’s private Drive folder. ':'Choose a file with the Android picker. '}
+ if(drive&&!googleEmail){
+   await googleAccount('googleIn');
+   if(route!=='settings'||!googleEmail)return;
+ }
+ const account=drive?googleEmail:'';
+ modal(restore?'Restore a snapshot':'Create a backup',`<p>${drive?'Drive account <b style="overflow-wrap:anywhere">'+esc(account)+'</b><br>':'Choose a file with the Android picker. '}
  ${restore?'Restoring replaces all current entries, tasks, attachments, settings and vault data. Export a copy first.':'All pages, including your locked vault, tasks, attachments and settings are included. '+(drive?'This replaces the previous Drive snapshot.':'')}</p>
  <p>Use a separate passphrase of at least 12 characters. There is no password recovery.</p>
  <input id="pass" type="password" autocomplete="off" placeholder="Backup passphrase">
@@ -78,7 +103,7 @@ function backup(which){
    if(restore&&!$('#sure').checked)return say('Please confirm replacement.');
    $('#overlay').dataset.busy='yes';el.textContent='Working…';
    try{
-     await api('backup',{pass,restore,drive});
+     await api('backup',{pass,restore,drive,account});
      delete $('#overlay').dataset.busy;dismiss();
      if(restore){playing=false;await boot();await syncAudio()}
      say(restore?'Journal restored':'Encrypted backup saved');
@@ -89,7 +114,7 @@ async function restyle(){
  const y=window.scrollY;appearance();await savePrefs();header();nav();$('main').innerHTML=studio();window.scrollTo(0,y);
 }
 Object.assign(actions,{
- unlock:()=>pinPrompt(),backup,sound,
+ google:googleAccount,unlock:()=>pinPrompt(),backup,sound,
  skin:async i=>{pref.skin=+i;pref.bg=-1;await restyle();say(skins[i][0])},
  ground:async i=>{pref.bg=+i;await restyle();say(grounds[i])},
  wall:async()=>{const r=await api('pick',{purpose:'wall'});pref.wall=r.wall;pref.bg=13;await restyle()},

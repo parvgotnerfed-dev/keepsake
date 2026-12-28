@@ -8,6 +8,8 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
+ if(op==='googleIn')r={email:'reader'+(window.calls=(window.calls||0)+1)+'@example.com'};
+ if(op==='googleOut')r={email:''};
  if(op==='boot')r={...clock,prefs:testSettings};
  if(op==='mood'){
    const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
@@ -172,7 +174,15 @@ with sync_playwright() as pw:
     act('go','core');pg.wait_for_selector('.chapter')
     act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
-    act('go','settings');act('go','studio');snap('studio');check()
+    act('go','settings');act('google','googleIn')
+    assert 'reader1@example.com' in pg.locator('main').inner_text()
+    act('google','googleIn');act('backup','drive')
+    assert 'reader2@example.com' in pg.locator('#overlay').inner_text()
+    act('dismiss');act('google','googleOut')
+    assert 'reader2@example.com' not in pg.locator('main').inner_text()
+    act('backup','drive-restore')
+    assert 'reader3@example.com' in pg.locator('#overlay').inner_text()
+    act('dismiss');act('google','googleOut');act('go','studio');snap('studio');check()
     assert pg.locator('.sample-screen').count()==12
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
     act('studioTab','icons');snap('icons')

@@ -177,3 +177,5 @@ body[data-s] .sample-screen:not([data-theme="3"]) .art{filter:none}
  #shell header .brand{gap:4px;font-size:20px}
 }
 
+
+#shell button.google{display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:none;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:24px;min-height:44px;font:500 15px sans-serif}

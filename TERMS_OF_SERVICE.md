@@ -1,8 +1,8 @@
 # KeepSake Terms of Service
 
-Effective 28 December 2026 · Android package `com.keepsake.journal.offline`
+Effective 29 December 2026 · Android package `com.keepsake.journal.offline`
 
-These terms cover the KeepSake Android journal and its optional Google Drive backup feature. By using KeepSake, you agree to these terms. If you cannot agree, discontinue use. If you need permission from a parent or guardian to agree, obtain it before using the app.
+These terms cover the KeepSake Android journal and optional Google sign-in and Drive backups. By using KeepSake, you agree to these terms. If you cannot agree, discontinue use. If you need permission from a parent or guardian to agree, obtain it before using the app.
 
 ## Your journal belongs to you
 
@@ -12,7 +12,7 @@ Use KeepSake lawfully. Do not use it to violate another person’s privacy, dist
 
 ## Access and backups
 
-Core journaling works offline. Drive backup and restore are optional and require a Google account, authorization, internet access, compatible Google services and sufficient storage. Google’s terms and service availability apply when you use Drive.
+Core journaling works offline. Signing in selects a Google account for backups. Anyone with access to the unlocked app can still read ordinary pages. Switching accounts leaves the local journal in place. Drive backup and restore are optional and require a Google account, authorization, internet access, compatible Google services and sufficient storage. Google’s terms and service availability apply when you use Drive.
 
 KeepSake saves backups only when you request them. A new Drive snapshot replaces the previous one. Restore replaces the journal, to-dos, attachments, preferences and vault on the receiving device. Export a current copy before restoring. Verify important backups and keep a separate copy in a safe place.
 
