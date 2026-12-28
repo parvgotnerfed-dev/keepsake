@@ -1,0 +1,91 @@
+/* A paper surface extends right up to the keyboard. Android applies IME insets to the WebView. */
+.feeling{margin:15px 0 12px}
+#shell .feeling{padding:10px 16px 12px}
+.feeling .ratings{margin-top:3px}
+.feeling .mood svg{height:39px}
+.feeling .quiet{font-size:13px;min-height:36px}
+.feeling .quiet svg{width:17px}
+.mood-tags{margin-top:10px;gap:6px}
+#dayMood[aria-busy]{min-height:68px}
+#shell .milestone{padding:14px 17px;color:var(--accent);font-size:15px;gap:12px}
+body.editor{overflow:hidden;overscroll-behavior:none}
+.editor #ground{display:none}
+.editor #dock{display:none}
+.editor #shell{padding:0;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.editor #shell header{background:var(--bg);border-radius:0;flex:none;gap:9px;padding:12px 18px 10px}
+.editor #shell header button,.editor #shell .floating button{color:var(--ink);width:43px;height:43px;min-height:43px;background:var(--paper);border:1px solid var(--line);box-shadow:0 2px 3px #3021350c;border-radius:50%;padding:0;flex:none}
+.editor #shell header button:disabled{opacity:.4}
+.editor #shell header [data-act=save]{width:auto;font:700 16px var(--font);padding:0 20px;border-radius:28px;border:0;color:var(--contrast);background:var(--accent)}
+.editor header [data-act=options] svg{stroke-width:4}
+.editor #shell main{position:static;animation:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding-block:6px 105px;color:var(--sheet-text,var(--ink));background:var(--sheet-bg,var(--bg));padding:0 23px 108px}
+.editor .manuscript{min-height:100%;display:flex;flex-direction:column;gap:0}
+.editor #shell #pageTitle{padding:17px 0 12px;border:0;border-radius:0;font:400 32px/1.24 var(--head);background:none;color:inherit;outline:none;letter-spacing:-.03em;caret-color:var(--sheet-text,var(--accent))}
+.editor #pageTitle::placeholder{color:inherit;opacity:.38}
+#writing{flex:1;min-height:120px;outline:none;padding:0 0 12px;cursor:text;user-select:text;-webkit-user-select:text;caret-color:var(--sheet-text,var(--accent));font:18px/1.64 var(--font);white-space:pre-wrap;overflow-wrap:anywhere}
+#writing h2,#writing h3{font:400 26px/1.35 var(--head);margin:8px 0}
+#writing blockquote{font-size:.86em;line-height:1.5;border-top:1px solid currentColor;margin:12px 0 0;padding:9px 0;opacity:.8}
+#writing p{color:inherit;margin:0}
+.editor #attachments:not(:empty){padding:10px 2px 8px;gap:22px}
+.editor .folder{border:1.4px solid #b77c50;border-radius:5px 17px 17px 17px}
+.editor .float-zone{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:5;display:flex;align-items:center;flex-direction:column;gap:8px;pointer-events:none;color:var(--ink)}
+.floating,#formatPanel{background:var(--paper);border:1px solid var(--line);box-shadow:0 7px 19px #23163712,0 2px 5px #291a4012;pointer-events:auto}
+.editor #shell .floating{display:flex;gap:9px;align-items:center;border-radius:38px;padding:5px 13px}
+.editor #shell .floating button{background:none;border:0;box-shadow:none;width:48px;height:45px;color:var(--ink);font:400 23px DM}
+.editor #shell .floating button[aria-expanded=true]{background:var(--tint);color:var(--accent)}
+.floating i{height:19px;width:1px;background:var(--line)}
+.floating svg{height:24px;width:24px}
+#shell .floating [data-act=attach] svg{border-radius:50%;border:1.65px solid currentColor;width:23px;height:23px;padding:2px}
+.editor #shell .floating #record.listening{width:91px;color:var(--contrast);background:var(--accent);border-radius:26px;font-size:15px}
+#record.listening svg{fill:currentColor}
+#formatPanel{border-radius:22px;padding:10px 12px;width:100%;max-height:calc(100vh - 157px);overflow:auto;overscroll-behavior:contain;animation:arrive .16s}
+.tools-line{display:flex;align-items:center;justify-content:space-around;gap:4px}
+.tools-line+.tools-line{margin-top:6px}
+.tools-line select{width:50%;padding:8px 10px;min-height:40px;background:var(--bg);border-radius:12px}
+.tools-line button{color:var(--ink);border-radius:10px;min-width:35px;flex:1;font-family:DM}
+.tools-line [data-act=format]{font:19px DM}
+.tools-line [data-act=format][aria-pressed=true],.tools-line button:active{background:var(--tint);color:var(--accent)}
+.tools-line [data-act=clearType]{white-space:nowrap;min-width:46px;font-size:13px}
+.tools-line.block-tools{border-bottom:1px solid var(--line);padding-bottom:5px}
+.block-tools button:first-child{font:19px var(--head)}
+.block-tools button:last-child{font-size:12px}
+.ink-tools button{font:500 13px DM;gap:5px;padding:2px 4px;flex:auto}
+.color-dot{display:block;width:13px;height:13px;border-radius:50%;background:var(--accent);border:1px solid var(--line)}
+.color-dot.c1{background:#ffd380}.color-dot.c2{background:linear-gradient(135deg,#dfb9ff,#a6deee)}
+.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:8px 4px;padding:8px 0}
+#overlay .swatches button{width:min(8.5vw,40px);height:min(8.5vw,40px);min-height:0;border:1px solid var(--line)}
+.editor.tools-open #shell main{padding-bottom:325px;scroll-padding-bottom:325px}
+.editor #note{bottom:88px}
+#writing .voice{display:inline-flex;align-items:center;vertical-align:middle;width:min(211px,98%);height:45px;gap:5px;margin:2px 4px 2px 0;color:var(--sheet-text,var(--accent));font:16px DM;user-select:none;-webkit-user-select:none;white-space:normal}
+#writing .voice button{width:36px;min-height:40px;box-shadow:none;border:none;color:inherit;background:transparent;padding:2px}
+.voice button svg{width:22px;height:22px;fill:currentColor}
+.voice button[aria-label^="Pause"] svg{stroke-width:3.8}
+.wave{position:relative;flex:1;cursor:grab;touch-action:none;padding:5px 0;min-width:0}
+.wave svg{display:block;width:100%;height:auto;pointer-events:none}
+.wave>svg{opacity:.52}
+.played{position:absolute;inset:5px 0;clip-path:inset(0 calc(100% - var(--played,0%)) 0 0);pointer-events:none}
+.voice.moving{opacity:.35;pointer-events:none}
+.insert-mark{position:fixed;z-index:12;pointer-events:none;width:3px;height:25px;border-radius:3px;background:var(--accent);box-shadow:0 0 0 2px var(--paper)}
+.editor[data-s="10"] #shell .floating,.editor[data-s="10"] #shell header button,.editor[data-s="10"] #formatPanel{border-radius:3px;box-shadow:2px 2px 0 var(--ink)}
+.editor[data-s="1"] #shell #pageTitle{font-size:38px}
+.editor[data-s="3"] #shell header .quiet,.editor[data-s="3"] #shell .floating,.editor[data-s="3"] #formatPanel{background:#181818;border-color:#292929}
+.editor[data-s="3"] #shell header [data-act=save]{background:#f2f2f2}
+.editor[data-s="3"] #writing{caret-color:var(--sheet-text,#ffbd28)}
+@media(max-width:365px){
+ .editor #shell header{padding:10px 13px;gap:6px}
+ .editor #shell header button{width:39px;min-height:39px;height:39px}
+ .editor #shell header [data-act=save]{padding-inline:15px}
+ .editor #shell main{padding-inline:18px}
+ .editor #shell #pageTitle{font-size:29px}
+ .editor .float-zone{width:94vw}
+ #formatPanel{padding-inline:7px}
+ .ink-tools button{font-size:12px}
+}
+@media(max-height:485px){
+ .editor #shell header{padding-block:7px}
+ .editor .float-zone{bottom:8px}
+ .editor #shell main{padding-bottom:78px}
+ .editor #shell #pageTitle{padding-block:10px}
+ .editor.tools-open #shell main{padding-bottom:82vh}
+}
+@media(max-height:350px){.editor.tools-open .floating{display:none}#formatPanel{max-height:calc(100vh - 83px)}}
+

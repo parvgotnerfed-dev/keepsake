@@ -1,0 +1,250 @@
+"""Renderer tests. The bridge below is a test double, excluded from APK builds."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys,shutil,os
+assets=Path(__file__).resolve().parents[1]/'app/src/main/assets'
+init="""
+const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-28',minute:1230,late:false,pin:false};
+window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
+ const a=JSON.parse(raw);
+ let r=true;
+ if(op==='boot')r={...clock,prefs:testSettings};
+ if(op==='mood'){
+   const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
+   let m=item||(feelings[a.day]||={rate:0,tags:[]});
+   if(a.rate!==undefined)m.rate=a.rate;if(a.tags)m.tags=a.tags;
+   r={rate:m.rate,tags:m.tags,pageId:item?.id,summary:item};
+ }
+ if(op==='play')r=window.playingId!==a.id,window.playingId=r?a.id:'';
+ if(op==='peak')r=1200+(id*5279)%25000;
+ if(op==='position')r=.4;
+ if(op==='clock')r=clock;
+ if(op==='icon')r=a.index;
+ if(op==='tasks'){
+    if(a.op==='add')todos.push({id:String(id),label:a.label,day:a.day,done:false});
+    if(a.op==='tick')todos.find(x=>x.id===a.id).done=a.done;
+    if(a.op==='remove')todos.splice(todos.findIndex(x=>x.id===a.id),1);
+    r=todos.filter(x=>x.day===a.day);
+ }
+ if(op==='completion'){
+   const monthTasks=todos.filter(x=>x.day.startsWith(a.month));
+   r={total:monthTasks.length,done:monthTasks.filter(x=>x.done).length};
+ }
+ if(op==='prefs'){Object.assign(testSettings,a);r=clock}
+ if(op==='list')r=store.filter(p=>!!p.hidden===!!a.hidden&&(!a.day||a.day===p.day)&&(!a.core||p.chapter)&&(!a.regular||!p.milestone)&&(!a.q||p.plain.includes(a.q))).slice(a.offset||0,a.stats?undefined:(a.offset||0)+12);
+ if(op==='open')r=store.find(p=>p.id===a.id);
+ if(op==='save'){
+   if(a.fromPrivate&&!a.hidden&&a.pin!=='123456'){queueMicrotask(()=>receive(id,'Incorrect PIN'));return}
+   let p=a.page;
+   if(!p.id&&!p.milestone&&!a.fromPrivate){Object.assign(p,feelings[p.day]);delete feelings[p.day]}
+    const k=store.findIndex(x=>x.id===p.id); if(k>=0)store.splice(k,1);p.id=p.id||String(id);p.earned=clock.today===p.day;p.hidden=a.hidden;p.words=p.plain.length?p.plain.split(' ').length:0;p.excerpt=p.plain;store.unshift(p);r=p}
+ if(op==='unlock')clock.pin=true;
+ if(op==='removePin'){
+   if(a.pin!=='123456'||store.some(x=>x.hidden)){queueMicrotask(()=>receive(id,'Check PIN or private entries'));return}
+   clock.pin=false;
+ }
+ if(op==='pick')r={id:'f'+Date.now(),type:a.purpose==='file'?'file':'image',ext:'pdf',title:'A file',size:100};
+ if(op==='finish')r={id:'tape'+id,type:'audio',ext:'m4a',title:'A tape',size:50000};
+ if(op==='delete')store.splice(store.findIndex(p=>p.id===a.id),1);
+ queueMicrotask(()=>receive(id,'',JSON.parse(JSON.stringify(r))));
+}};
+"""
+with sync_playwright() as pw:
+ browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM') or shutil.which('chromium'),args=['--disable-gpu','--disable-dev-shm-usage'])
+ pg=browser.new_page(has_touch=True,viewport={'width':390,'height':844})
+ pg.set_default_timeout(7000)
+ pg.add_init_script(init)
+ errors=[]
+ pg.on('pageerror',lambda e:errors.append(str(e)))
+ pg.on('console',lambda msg:print('console',msg.text[:120]) if msg.type=='error' else None)
+ def serve(route):
+    file=assets/route.request.url.split('test.local/')[1].split('?')[0]
+    if file.is_file():route.fulfill(path=file)
+    elif '/photo/' in route.request.url:route.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><circle cx="50" cy="50" r="48" fill="pink"/></svg>')
+    else:route.fulfill(status=404)
+ pg.route('https://test.local/**',serve)
+ pg.goto('https://test.local/index.html')
+ def act(name,value=None,scope=''):
+    el=pg.locator(scope+' [data-act="'+name+'"]'+('' if value is None else '[data-v="'+str(value)+'"]')).first
+    el.evaluate('el=>el.click()')
+    pg.wait_for_timeout(30)
+ def snap(name):
+    pg.evaluate('document.fonts.ready');pg.wait_for_timeout(300)
+    if len(sys.argv)>1:pg.screenshot(path=sys.argv[1]+'/'+name+'.png')
+ def check():
+    assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),pg.evaluate('document.documentElement.scrollWidth')
+    assert not errors,errors
+ try:
+    pg.wait_for_selector('.hero')
+    snap('home')
+    assert not pg.locator('aside,.week').count() and pg.locator('.ratings').count()==1
+    act('stepDay',-1);assert pg.locator('.date-key').get_attribute('data-v')=='2026-12-27'
+    act('stepDay',1);assert pg.locator('[aria-label="Next day"]').is_disabled()
+    act('calendar');act('browseMonth',-1);act('chooseDay','2026-11-21');act('new')
+    assert pg.evaluate("page.day")== '2026-11-21'
+    assert 'Past memory' not in pg.locator('main').inner_text()
+    assert pg.locator('#protect,.ratings,.date-strip,#tags').count()==0
+    assert pg.locator('[data-act=save]').count()==1
+    snap('blank')
+    act('leave');act('calendar');act('browseMonth',1);snap('calendar');act('chooseDay','2026-12-28')
+    act('sound',scope='header');act('track','lofi');act('dismiss')
+    played=['lofi']
+    for n in range(8):
+        pg.evaluate("songEnded(pref.sound)")
+        played.append(pg.evaluate("pref.sound"))
+    assert len(set(played[:3]))==3 and all(a!=b for a,b in zip(played,played[1:])),played
+    act('rate',5);act('tags');pg.fill('#tags','peaceful, proud');act('applyTags')
+    assert pg.locator('[data-act=rate][aria-pressed=true]').get_attribute('data-v')=='5'
+    act('stepDay',-1);assert not pg.locator('.mood.selected').count()
+    act('stepDay',1);assert pg.locator('.mood.selected').count()==1
+    act('new');pg.wait_for_selector('#writing')
+    pg.fill('#pageTitle','A little joy');pg.fill('#writing','Flowers at the market')
+    pg.evaluate("flushHistory()")
+    pg.fill('#writing','Second thought');act('history',-1)
+    assert pg.inner_text('#writing')=='Flowers at the market'
+    act('history',1);assert pg.inner_text('#writing')=='Second thought'
+    act('history',-1)
+    pg.evaluate("""()=>{let r=document.createRange();r.selectNodeContents(document.querySelector('#writing'));getSelection().removeAllRanges();getSelection().addRange(r);remember()}""")
+    act('styles');snap('type')
+    act('format','bold');act('ink','foreColor');act('swatch','#9d3b53')
+    act('ink','hiliteColor');act('swatch','#ffed9e')
+    act('ink','paper');act('swatch','#fff1e8')
+    act('styles');snap('edit');check();act('save');snap('privacy')
+    assert not pg.evaluate("store.length");act('journalSave')
+    assert pg.locator('.memory').count()==1
+    act('new')
+    assert 'bold' in pg.inner_html('#writing') or '<b>' in pg.inner_html('#writing')
+    assert '157, 59, 83' in pg.inner_html('#writing'),pg.inner_html('#writing')
+    assert '255, 237, 158' in pg.inner_html('#writing')
+    assert pg.evaluate('page.paper')=='#fff1e8'
+    pg.evaluate("()=>{const r=document.createRange();r.selectNodeContents($('#writing'));r.collapse(false);selectRange(r)}")
+    act('record');pg.wait_for_timeout(760);act('record')
+    assert pg.locator('.voice').count()==1
+    act('play');pg.wait_for_timeout(270);assert pg.evaluate("!!tape");act('play')
+    assert not pg.evaluate('tape')
+    snap('audio');check()
+    # Drag the waveform to a text node without placing the cursor through script.
+    wave=pg.locator('.wave').bounding_box()
+    target=pg.evaluate("""()=>{const w=document.createTreeWalker($('#writing'),NodeFilter.SHOW_TEXT);let t=w.nextNode();
+    while(t&&!t.textContent.includes('Flowers'))t=w.nextNode();
+    const r=new Range();r.setStart(t,7);r.collapse(true);const b=r.getBoundingClientRect();return [b.left,b.top+b.height/2]}""")
+    session=pg.context.new_cdp_session(pg)
+    def touch(phase,x=0,y=0):
+        session.send('Input.dispatchTouchEvent',{'type':phase,'touchPoints':[] if phase=='touchEnd' else [{'x':x,'y':y}]})
+    x,y=wave['x']+33,wave['y']+15
+    touch('touchStart',x,y)
+    for i in range(1,10):
+        touch('touchMove',x+(target[0]-x)*i/9,y+(target[1]-y)*i/9)
+    touch('touchEnd')
+    pg.wait_for_timeout(120)
+    html=pg.inner_html('#writing')
+    assert html.index('Flowers')<html.index('data-voice')<html.index('market'),html[:240]
+    act('history',-1);assert pg.inner_html('#writing').index('market')<pg.inner_html('#writing').index('data-voice')
+    act('history',1)
+    act('save');act('journalSave');act('new')
+    html=pg.inner_html('#writing');assert html.index('Flowers')<html.index('data-voice')<html.index('market')
+    assert pg.locator('.voice').count()==1
+    snap('inline')
+    act('attach');act('pick','image');act('favorite');act('attach');act('pick','file')
+    assert pg.locator('.polaroid,.folder,.voice').count()==3
+    act('save');act('journalSave');snap('saved')
+    act('milestone');pg.fill('#pageTitle','New beginnings');pg.fill('#writing','My very first market stall')
+    act('attach');act('pick','image');assert pg.evaluate('page.cover')
+    act('save');act('journalSave')
+    assert pg.locator('.memory').count()==2
+    act('new');assert pg.input_value('#pageTitle')=='A little joy';act('leave')
+    act('go','todo')
+    for item in ('Finish my book','Buy flowers','Water the plants'):
+        pg.fill('#newTask',item);pg.press('#newTask','Enter');pg.wait_for_timeout(45)
+    pg.locator('input[data-task]').first.check()
+    assert pg.locator('#tasks label span').first.evaluate('el=>getComputedStyle(el).textDecorationLine')=='line-through'
+    snap('tasks');check();act('removeTask',pg.locator('input[data-task]').last.get_attribute('data-task'))
+    act('stepDay',1);assert not pg.locator('.item').count()
+    act('calendar');act('browseMonth',1);act('chooseDay','2027-01-01')
+    pg.fill('#newTask','Next year');pg.locator('#taskForm button').click()
+    act('go','home');assert pg.locator('.date-key').get_attribute('data-v')=='2026-12-28'
+    act('go','todo');assert pg.locator('.date-key').get_attribute('data-v')=='2027-01-01'
+    act('stepDay',-1);act('calendar');act('chooseDay','2026-12-28')
+    assert pg.locator('.item').count()==2 and pg.locator('input[data-task]').first.is_checked()
+    act('go','stats');assert '50%' in pg.locator('#taskProgress').inner_text()
+    act('month',-1);assert 'No tasks' in pg.locator('#taskProgress').inner_text()
+    act('month',1);assert '50%' in pg.locator('#taskProgress').inner_text()
+    act('go','core');pg.wait_for_selector('.chapter')
+    act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
+    act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
+    act('go','settings');act('go','studio');snap('studio');check()
+    assert pg.locator('.sample-screen').count()==12
+    assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
+    act('studioTab','icons');snap('icons')
+    for idx in range(6):
+        act('iconChoice',idx)
+        assert pg.locator('.choice[aria-pressed=true]').get_attribute('data-v')==str(idx)
+    act('studioTab','skins')
+    for i in range(12):
+        act('skin',i);act('go','home');check()
+        for w in (320,360,390):
+            pg.set_viewport_size({'width':w,'height':750})
+            pg.evaluate('document.fonts.ready')
+            check()
+            assert pg.evaluate('''()=>{const b=document.querySelector('.brand'), range=new Range(); range.selectNodeContents(b.lastChild);
+                return range.getClientRects().length===1 && b.getBoundingClientRect().right<=document.querySelector('header .row').getBoundingClientRect().left+1}'''),(i,w)
+            if w==320 and i in (0,1,2,3,4,5,8,10):snap('skin'+str(i))
+        pg.set_viewport_size({'width':320,'height':384})
+        act('new');check()
+        assert pg.locator('header').bounding_box()['width']<=320
+        if i in (0,3,10):snap('narrow'+str(i))
+        act('styles');check()
+        assert pg.locator('.float-zone').bounding_box()['y']>pg.locator('header').bounding_box()['height']-1
+        act('styles');act('leave')
+        pg.set_viewport_size({'width':390,'height':844})
+        if i==3:
+            act('stepDay',-1);act('new');snap('black');act('leave');act('stepDay',1)
+        act('go','settings');act('go','studio')
+    act('skin',0);act('studioTab','grounds');act('ground',9);act('go','home')
+    act('search');pg.fill('#query','Flowers');pg.wait_for_timeout(350);act('edit');act('save');act('secureSave')
+    pg.fill('#pin','123456');pg.fill('#again','123456');act('verify')
+    assert 'A little joy' not in pg.locator('main').inner_text()
+    act('unlock');pg.fill('#pin','123456');act('verify')
+    assert pg.locator('.memory').count()==1
+    act('edit');act('save');act('unseal')
+    pg.fill('#pin','654321');act('verifyRemoval')
+    assert pg.locator('#pin').count() and pg.evaluate('store.filter(e=>e.hidden).length')==1
+    pg.fill('#pin','123456');act('verifyRemoval')
+    assert pg.locator('.memory').count()==2
+    act('go','settings');act('removePin');pg.fill('#pin','654321');act('verifyRemoval')
+    assert pg.locator('#pin').count() and pg.evaluate('clock.pin')
+    pg.fill('#pin','123456');act('verifyRemoval');assert not pg.evaluate('clock.pin')
+    act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
+    act('dismiss');pg.fill('#cut','05:00');pg.check('#lite')
+    act('sound',scope='header');act('track','rain');act('dismiss');act('go','home')
+    act('stepDay',-1);act('new');pg.fill('#writing','sealed at creation');act('save');act('secureSave')
+    pg.fill('#pin','123456');pg.fill('#again','123456');act('verify')
+    assert pg.locator('.memory').count()==2
+    act('unlock');pg.fill('#pin','123456');act('verify');act('edit')
+    pg.evaluate('sleepApp(true)');pg.wait_for_selector('.hero')
+    assert 'sealed at creation' not in pg.locator('main').inner_text()
+    for w in (320,360,430,768):
+        pg.set_viewport_size({'width':w,'height':700});check()
+    pg.set_viewport_size({'width':360,'height':415})
+    pg.locator('.hero button').tap()
+    pg.fill('#writing','A short thought')
+    pg.evaluate('''()=>{const r=document.createRange();r.selectNodeContents($('#writing'));selectRange(r)}''')
+    pg.locator('[data-act=styles]').tap()
+    pg.locator('#formatPanel').wait_for()
+    for command in ('bold','italic','underline','strikeThrough'):
+        pg.locator('[data-v="'+command+'"]').tap()
+    pg.select_option('#face','Lora')
+    pg.select_option('#size','5')
+    pg.locator('[data-v="h2"]').tap()
+    assert pg.locator('#writing h2').count()
+    pg.locator('[data-v="p"]').tap()
+    pg.locator('[data-v="blockquote"]').tap()
+    assert pg.locator('#writing blockquote').count()
+    snap('touch');check()
+    pg.locator('[data-act=styles]').first.tap()
+    act('save');act('journalSave');act('new')
+    html=pg.inner_html('#writing')
+    assert 'blockquote' in html and 'Lora' in html,html
+    print('UI smoke passed including simulated touch, 12 skins, waveform move and PIN confirmation')
+ finally:
+    print(errors,pg.locator('body').inner_text()[:160]);browser.close()
