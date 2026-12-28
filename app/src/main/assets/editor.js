@@ -26,6 +26,7 @@ function attachments(){
 }
 function paintMedia(){if($('#attachments'))$('#attachments').innerHTML=attachments()}
 function disposeEditor(){
+ api('editing',{on:false});
  editorId++;savedRange=null;stopMeter();stopProgress();clearHistory();endDrag();
  recording=false;tape='';document.body.classList.remove('tools-open');
  if($('main'))$('main').removeAttribute('style');
@@ -33,7 +34,8 @@ function disposeEditor(){
 async function edit(id,day=stamp.today,milestone=false){
  const token=++editorId,hidden=privateMode;
  if(route!=='editor')origin=route;
- const data=id?await api('open',{id,hidden}):{day,rate:0,title:'',html:'',media:[],tags:[],chapter:'',milestone,sound:playing?pref.sound:'silent',skin:pref.skin};
+ await api('editing',{on:true});
+ const data=id?await api('open',{id,hidden}).catch(e=>{api('editing',{on:false});throw e}):{day,rate:0,title:'',html:'',media:[],tags:[],chapter:'',milestone,sound:playing?pref.sound:'silent',skin:pref.skin};
  if(hidden!==privateMode||token!==editorId)return;
  clearTimeout(timer);$('#note').hidden=true;
  page=data;route='editor';dirty=false;recording=false;savedRange=null;

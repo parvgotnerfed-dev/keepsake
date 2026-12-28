@@ -19,7 +19,8 @@ final class Journal implements Closeable {
     private byte[] vault;
     private final SharedPreferences throttle;
 
-    Journal(Context c) throws Exception {
+    Journal(Context c) throws Exception {this(c,true);}
+    Journal(Context c,boolean tidy) throws Exception {
         root=c.getFilesDir();
         throttle=c.getSharedPreferences("attempts",0);
         db=c.openOrCreateDatabase("journal",0,null);
@@ -30,7 +31,8 @@ final class Journal implements Closeable {
         db.execSQL("CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT)");
         tasks=new Tasks(db);
         if(get("space").isEmpty())set("space",uuid());
-        cleanup();
+        SyncStore.install(db);
+        if(tidy)cleanup();
     }
     static String uuid(){return UUID.randomUUID().toString();}
     static String checked(String id)throws IOException {

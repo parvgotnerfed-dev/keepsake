@@ -4,7 +4,7 @@ Effective 29 December 2026 · Android package `com.keepsake.journal.offline`
 
 KeepSake is an offline journal. You can write, use the vault, customize the app and view insights without an account. The developer does not operate a server that receives your journal. KeepSake has no advertising, analytics or tracking SDKs.
 
-## What stays on your device
+## What KeepSake stores on your device
 
 KeepSake stores the pages you save, their dates and times, ratings, tags, milestone details, to-dos and completion status, preferences and selected attachments in app-private storage. It also keeps thumbnail copies and a resized version of a custom wallpaper. Your launcher icon choice stays on this device. The app calculates task completion, streaks, mood patterns and Quarterly Wrapped on your device.
 
@@ -18,21 +18,27 @@ Importing, playing or opening files and creating or restoring a backup can produ
 
 ## Optional Google sign-in
 
-If you choose Sign in with Google, Android Credential Manager and Google handle account selection. KeepSake saves the selected email in private app storage to display the account and direct Drive requests. It does not store the Google ID token, include the email selection in backups or send credentials to a developer server. Switching accounts changes the destination for future Drive actions. It does not switch local journals. Signing out removes the local selection and asks Credential Manager to clear the session. It does not delete backups or revoke previous Google permissions.
+When you sign in from Google sync, Android Credential Manager handles account selection and Google Play services handles Drive authorization. KeepSake saves your selected email, the original sync account, sync status and record revisions in private app storage. It checks the Drive email before syncing. It does not store Google tokens in the journal, include account selection in manual backups or send credentials to a developer server. A previously selected 2.0 account requires Turn on sync. Signing in from a manual backup prompt only selects an account.
+
+Signing out stops future sync, clears the current selection and asks Credential Manager to clear the session. Transfers already in progress can finish. The local journal and original sync account association remain to prevent an automatic upload to another account. Signing out does not delete cloud data, lock the local journal or revoke Google access.
 
 ## Optional Google Drive access
 
-Drive authorization starts only when you choose a Drive backup or restore. Google Play services handles account selection and consent. KeepSake uses the `drive.appdata` scope to look up its named archive in the private Drive app data folder and read, create or replace it. KeepSake does not request general access to the other files in your Drive. The app uses the Google access token for the requested operation and does not save it in the journal. Google may remember your consent.
+KeepSake uses the `drive.appdata` scope to read, create, replace and remove its own data in your private Drive app folder. It does not request access to unrelated Drive files. Google may remember your permission.
 
-The encrypted snapshot contains saved entries, tasks, the PIN-protected vault, attachments, thumbnails, wallpaper and preferences. The backup passphrase is used locally. KeepSake does not send the passphrase or vault PIN to Google. Google processes encrypted content, file metadata, account and connection information when you use this service. See the [Google Privacy Policy](https://policies.google.com/privacy).
+When enabled, sync automatically transfers saved pages, tags, moods, tasks, attachments, thumbnails, wallpaper, preferences, vault ciphertext and vault verification data. Transfers can occur in the background. Google processes this data, record identifiers, revisions, timestamps, account and connection information. Ordinary synced entries and their attachment keys rely on Google account and Drive protections. They have no separate end-to-end passphrase. Vault bodies remain encrypted under your PIN. KeepSake never sends the PIN itself. Earlier copies may remain on other devices or in storage history.
 
-KeepSake uses information obtained through Google APIs only to select your account and provide the backup and restore features you request. Its use and transfer of this information follow the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. The developer does not sell Google user data, use it for advertising or provide it to data brokers.
+Manual backups use a separate passphrase locally. KeepSake sends the encrypted snapshot to Drive only when you request a Drive backup. It never sends the backup passphrase to Google. See the [Google Privacy Policy](https://policies.google.com/privacy).
+
+KeepSake uses information obtained through Google APIs only to select your account and provide the sync, backup and restore features you request. Its use and transfer of this information follow the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. The developer does not sell Google user data, use it for advertising or provide it to data brokers.
 
 ## Retention, deletion and control
 
 Use the page options menu inside a saved entry to remove its local copy and attachments. Use the bin beside a task to delete it. Copies you selected from other apps remain there. To remove the entire local journal, clear KeepSake’s app storage in Android settings or uninstall it. Uninstalling can make unexported pages irrecoverable. KeepSake does not create a developer account that needs to be closed.
 
-A Drive backup persists separately. Saving a new snapshot replaces the previous snapshot for that account. To remove the stored backup, use Google Drive settings, Manage apps, KeepSake, Options and Delete hidden app data where available. You can revoke authorization in [Google Account connections](https://myaccount.google.com/connections). Revoking access alone may leave stored data in Drive. Delete local exports or copies in other providers separately. Deleting a task or page on this device does not edit an earlier backup.
+Synced deletions propagate to linked devices when they connect. KeepSake removes superseded sync files after successful transfers and retains deletion markers to prevent a disconnected phone from bringing deleted entries back. To remove cloud copies, sign out on all devices first so local data cannot upload again. Deleting hidden app data removes both sync data and manual Drive snapshots.
+
+A manual Drive backup persists separately. Saving a new snapshot replaces the previous snapshot for that account. To remove the stored backup, use Google Drive settings, Manage apps, KeepSake, Options and Delete hidden app data where available. You can revoke authorization in [Google Account connections](https://myaccount.google.com/connections). Revoking access alone may leave stored data in Drive. Delete local exports or copies in other providers separately. Deleting a task or page on this device does not edit an earlier backup.
 
 ## Your choices and questions
 

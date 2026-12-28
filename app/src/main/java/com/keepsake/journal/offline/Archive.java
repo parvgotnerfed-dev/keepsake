@@ -110,6 +110,8 @@ final class Archive {
                     }
                 }
                 if(!complete||zip.getNextEntry()!=null)throw new IOException("Incomplete backup.");
+                // A manual restore must never broadcast deletes for unrelated cloud entries.
+                j.db.delete("sync_log",null,null);SyncStore.seed(j.db);
                 j.db.setTransactionSuccessful();
             }finally{j.db.endTransaction();}
             success=true;j.cleanup();

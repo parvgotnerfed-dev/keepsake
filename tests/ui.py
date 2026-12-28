@@ -11,6 +11,8 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='googleIn'&&window.failLogin){window.failLogin=false;queueMicrotask(()=>receive(id,'GetCredentialUnknownException / 28444',null));return}
  if(op==='googleIn'||op==='googlePicker')r={email:'reader'+(window.calls=(window.calls||0)+1)+'@example.com'};
  if(op==='googleOut')r={email:''};
+ if(op==='syncEnable'){window.syncAccount=a.account;r={enabled:true,email:a.account,status:'running'};}
+ if(op==='syncState')r={enabled:true,email:window.syncAccount,status:'ok',last:Date.now()};
  if(op==='boot')r={...clock,prefs:testSettings};
  if(op==='mood'){
    const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
@@ -179,12 +181,17 @@ with sync_playwright() as pw:
     assert '28444' in pg.locator('#overlay').inner_text()
     act('retryPicker')
     assert 'reader1@example.com' in pg.locator('main').inner_text()
+    assert pg.evaluate('window.syncAccount')=='reader1@example.com'
+    assert 'Syncing' in pg.locator('#googlePanel').inner_text()
+    pg.evaluate('syncUpdate(true)')
+    assert 'Synced' in pg.locator('#googlePanel').inner_text()
     act('google','googleIn');act('backup','drive')
     assert 'reader2@example.com' in pg.locator('#overlay').inner_text()
     act('dismiss');act('google','googleOut')
     assert 'reader2@example.com' not in pg.locator('main').inner_text()
     act('backup','drive-restore')
     assert 'reader3@example.com' in pg.locator('#overlay').inner_text()
+    assert pg.evaluate('window.syncAccount')=='reader2@example.com'
     act('dismiss');act('google','googleOut');act('go','studio');snap('studio');check()
     assert pg.locator('.sample-screen').count()==12
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1

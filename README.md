@@ -1,6 +1,6 @@
 # KeepSake
 
-[Download KeepSake 2.0](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v2.0/KeepSake-2.0.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake 2.1](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v2.1/KeepSake-2.1.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -8,7 +8,7 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake 2.0 (7) |
+| App / version | KeepSake 2.1 (8) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
@@ -17,16 +17,24 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 ## Moving your journal to another phone
 
-Signing in selects an account. To move entries, first choose **Settings → Back up to Google Drive** on the original device. On the new phone, select the same account and use **Restore from Drive** with your backup passphrase. Keep your original vault PIN. Drive holds one snapshot. A backup replaces that snapshot and a restore replaces the local journal. Export any local changes before restoring. Avoid backing up an empty journal over your saved copy.
+1. Install 2.1 over 2.0 on your original phone. In Settings, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
+2. Wait for **Synced** and a time under Google sync. Keep the first device online until it finishes. Large photo and audio collections can take a while.
+3. On your other phone, sign in with the same Google account. The app downloads saved pages, moods, tasks, milestones, attachments, PIN-protected vault pages, wallpaper and journal preferences. Use your existing PIN in the vault. Launcher icons and unsaved drafts stay on their original phone.
+
+KeepSake checks on launch, resume, after local changes and roughly every 45 seconds while open outside the editor and vault. Offline edits stay on the phone. Android schedules retries when connected, subject to battery and background restrictions. An incoming change can wait for you to close the editor or vault. If a device fails before uploading a change, the other device cannot recover it.
+
+Changes and deletions travel both ways. Different entries merge by ID. Simultaneous edits to the same record keep one version, with higher revision first, then deletion, device time and a stable tie-breaker. Finish syncing before editing the same page on another phone. If two phones created independent vaults, export both before resolving a vault conflict. A journal stays linked to its first sync account. Signing out stops sync and leaves the local copy accessible.
+
+**Privacy and older backups.** Automatic sync uses Google account protection for ordinary entries and preserves PIN encryption for vault pages. It has no separate backup passphrase. Encrypted snapshots remain optional and separate. If only a 2.0 Drive snapshot survives, restore it once with the original backup passphrase before enabling sync. A manual restore pauses sync. Re-enabling merges the restored journal with Drive and prefers existing synced records with matching IDs. Keep an independent backup.
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 2.0 uses the same signing certificate as the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 2.1 uses the same signing certificate as 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake 2.0.apk**, then use **Settings → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
-4. Verify your entries and open the vault with the original PIN. Version 2.0 reads both archive formats. Version 1.0 cannot read new exports with tasks.
+3. Uninstall the old test build, install **KeepSake 2.1.apk**, then use **Settings → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+4. Verify your entries and open the vault with the original PIN. Version 2.1 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
 
@@ -52,12 +60,12 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake 2.0.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake 2.1.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
-7. In Settings, choose Sign in with Google. Verify the email before saving or restoring an encrypted backup. Try switching accounts and signing out. These actions leave the local journal intact. Signing in alone never uploads entries. Sign-in is for account selection and does not lock the app or authenticate to a developer backend.
-8. Test a restore on a separate installation with sample entries, the same Google account, backup passphrase and original vault PIN.
+7. Try the steps above with sample entries on two devices. Confirm the selected account, task completion, PIN unlock, attachment playback and deletion. Turn off connectivity, save a new page on each device, reconnect and check both appear.
+8. Test switching accounts and signing out. Confirm a different account cannot automatically receive a journal already linked to the first account. Check a separate manual export and restore.
 
-Google consent, upload and restore require your own client registration, a network connection and a Google account. Access errors often come from an incorrect certificate, a disabled Drive API or a missing test user. There is no login prompt at launch or background sync.
+Google consent and transfers require a valid client registration, a network connection and a Google account. Check the certificate, Drive API and test users if access fails. Signing in through a manual backup prompt does not enable sync.
 
 ### Google documentation
 
@@ -90,7 +98,7 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 
 Entries are saved explicitly. Ordinary text, tasks and the search index reside in private SQLite storage. A device screen lock is recommended. Vault bodies are encrypted and have no plaintext summaries. Each attachment and thumbnail has a random key stored with the owning page. File operations run off the UI thread. The feed fetches 12 rows at a time, photo previews are sampled to at most 720 pixels on the long side, and the wallpaper is sampled to 1440. The app uses lightweight CSS animation and no real-time blur. The local statistics pass reads compact summaries across the journal. Pages have an 850,000-byte serialized metadata limit, with file contents stored separately.
 
-**Settings → Export** writes an encrypted `.kps` file via Android’s picker. Your pages, vault, tasks, attachments, wallpaper and journal preferences are included. Both local exports and Drive use a separate passphrase of 12 or more characters. Encryption uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random salt and AES-256-GCM records. The record index is authenticated and a terminal record is required. The vault remains sealed inside the backup. Source documents, readable temporary files and ordinary page text have different protections from a sealed archive. See the privacy policy.
+**Settings → Export** writes an encrypted `.kps` file via Android’s picker. Your pages, vault, tasks, attachments, wallpaper and journal preferences are included. Both local exports and manual Drive snapshots use a separate passphrase of 12 or more characters. Encryption uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random salt and AES-256-GCM records. The record index is authenticated and a terminal record is required. The vault remains sealed inside the backup. Source documents, readable temporary files and ordinary page text have different protections from a sealed archive. See the privacy policy.
 
 **Restore replaces all current journal data.** Export a separate known-good copy first. The app authenticates the archive before import, stages attachments in a fresh directory, and switches file generations in the SQLite transaction. Leave free space for the snapshot, temporary working files and extracted media. A Drive backup replaces one named snapshot for the selected account. Keep an independent copy and both secrets. The developer cannot recover a lost PIN or passphrase.
 
@@ -101,7 +109,7 @@ Entries are saved explicitly. Ordinary text, tasks and the search index reside i
 | `app/src/main/java/com/keepsake/journal/offline/` | Activity and local WebView bridge, journal, day calculation, media, encryption, archive, Drive |
 | `app/src/main/assets/` | Offline UI, rich text, SVG artwork, styles, statistics, settings, fonts and six offline soundtracks |
 | `app/src/main/res/` | Adaptive launcher icons, theme, sharing and backup rules |
-| `app/src/test/` | JVM cutoff, record integrity and encrypted archive round-trip tests |
+| `app/src/test/` | JVM sync reconciliation, cutoff, record integrity and encrypted archive round-trip tests |
 | `tests/` | Node logic tests and Python Playwright UI tests with a simulated bridge |
 
 Run `node tests/logic.test.js`. For the optional interface suite install Python Playwright and a Chromium browser, set `CHROMIUM` to its executable if needed, then run `python3 tests/ui.py`. The browser test covers all skins, launcher choices, daily tasks, monthly totals, music rotation, responsive widths, formatting, undo and redo, voice placement, PIN prompts, milestones, timeline, Wrapped, search, vault navigation, the offline policy and settings. The simulated bridge is outside the APK.

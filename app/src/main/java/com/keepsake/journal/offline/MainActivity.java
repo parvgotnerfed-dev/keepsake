@@ -1,7 +1,6 @@
 package com.keepsake.journal.offline;
 
 import android.Manifest;
-import android.accounts.Account;
 import androidx.credentials.*;
 import androidx.credentials.exceptions.*;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
@@ -20,7 +19,6 @@ import android.webkit.*;
 import android.widget.*;
 import androidx.core.view.*;
 import com.google.android.gms.auth.api.identity.*;
-import com.google.android.gms.common.api.Scope;
 import org.json.*;
 import java.io.*;
 import java.util.*;
@@ -29,7 +27,8 @@ import java.util.concurrent.*;
 public final class MainActivity extends ComponentActivity {
     static final String HOST="appassets.androidplatform.net";
     static final int PICK=40,MIC=41,GOOGLE=42,LOCAL=43;
-    final ExecutorService io=Executors.newSingleThreadExecutor();
+    final ExecutorService io=SyncManager.local;
+    boolean editing,privateSession;
     WebView web;
     Journal journal;
     Media media;
@@ -87,7 +86,7 @@ public final class MainActivity extends ComponentActivity {
         web.addJavascriptInterface(new Bridge(),"Keep");
         io.execute(()->{
             try{
-                journal=new Journal(this);media=new Media(this,journal);
+                journal=new Journal(this);media=new Media(this,journal);SyncManager.attach(this);
                 runOnUiThread(()->{if(!destroyed)web.loadUrl("https://"+HOST+"/index.html");});
             }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Unable to open journal storage.",Toast.LENGTH_LONG).show());}
         });
@@ -114,7 +113,13 @@ public final class MainActivity extends ComponentActivity {
                     JSONObject a=new JSONObject(json);boolean hidden=a.optBoolean("hidden");
                     Object result=true;
                     switch(op){
-                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("googleEmail",email());break;
+                        case "syncState": result=SyncManager.state(MainActivity.this);break;
+                        case "syncPoll": SyncManager.request(MainActivity.this,false);break;
+                        case "editing":
+                            editing=a.optBoolean("on");
+                            if(!editing)SyncManager.request(MainActivity.this,false);
+                            break;
+                        case "boot": result=journal.clock().put("prefs",journal.prefs()).put("launcher",icons.current()).put("googleEmail",email()).put("sync",SyncManager.state(MainActivity.this));break;
                         case "icon": result=icons.select(a.getInt("index"));break;
                         case "tasks": result=journal.tasks.change(a);break;
                         case "completion": result=journal.tasks.completion(a.getString("month"));break;
@@ -127,11 +132,11 @@ public final class MainActivity extends ComponentActivity {
                         case "save":
                             result=journal.save(a.getJSONObject("page"),hidden,a.optBoolean("fromPrivate"),a.optString("pin"));
                             break;
-                        case "removePin": journal.removeEmptyPin(a.optString("pin"));break;
+                        case "removePin": journal.removeEmptyPin(a.optString("pin"));privateSession=false;break;
                         case "delete": journal.delete(a.getString("id"),hidden);break;
-                        case "unlock": journal.unlock(a.getString("pin"));
-                            if(away){journal.lock();throw new IOException("Unlock inside the app.");}break;
-                        case "lock": media.stop();journal.lock();break;
+                        case "unlock": journal.unlock(a.getString("pin"));privateSession=true;
+                            if(away){privateSession=false;journal.lock();throw new IOException("Unlock inside the app.");}break;
+                        case "lock": media.stop();journal.lock();privateSession=false;SyncManager.request(MainActivity.this,false);break;
                         case "clear": journal.grants.clear();media.stop();break;
                         case "view":
                             Intent viewer=media.viewer(a.getString("id"));
@@ -148,11 +153,14 @@ public final class MainActivity extends ComponentActivity {
                         case "stop": media.stop();break;
                         case "finish": result=media.finish();break;
                         case "cancelRec": media.cancel();break;
-                        case "googlePicker":case "googleIn":case "googleOut":case "record":case "pick":case "backup":runOnUiThread(()->begin(id,op,a));return;
+                        case "syncEnable":case "googlePicker":case "googleIn":case "googleOut":case "record":case "pick":case "backup":runOnUiThread(()->begin(id,op,a));return;
                         case "audio": audio(a);break;
                         case "exit":runOnUiThread(()->moveTaskToBack(true));break;
                         default:throw new IOException("Unavailable action.");
                     }
+                    if(op.equals("save")||op.equals("delete")||op.equals("prefs")||op.equals("removePin")||
+                            op.equals("unlock")||(op.equals("tasks")&&!a.optString("op","list").equals("list"))||
+                            (op.equals("mood")&&(a.has("tags")||a.has("rate"))))SyncManager.edited(MainActivity.this);
                     reply(id,result,"");
                 }catch(Exception e){fail(id,e);}
             });
@@ -195,13 +203,18 @@ public final class MainActivity extends ComponentActivity {
             }else if(op.equals("pick")){
                 startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(a.optString("purpose").equals("file")?"*/*":"image/*"),PICK);
-            }else if(a.optBoolean("drive")){
+            }else if(op.equals("syncEnable")||a.optBoolean("drive")){
                 String selected=email();
                 if(selected.isEmpty() || !selected.equals(a.optString("account"))){
                     cancel("Choose your Google account again.");return;
                 }
-                AuthorizationRequest auth=AuthorizationRequest.builder()
-                    .setAccount(new Account(selected,"com.google")).setRequestedScopes(Collections.singletonList(new Scope(Drive.SCOPE))).build();
+                if(op.equals("syncEnable")){
+                    if(!SyncManager.owner(this).isEmpty()&&!SyncManager.owner(this).equals(selected)){
+                        cancel("This journal is linked to a different Google account. Sign in with the original account.");return;
+                    }
+                    request.put("enableSync",true);
+                }
+                AuthorizationRequest auth=SyncManager.authorization(selected);
                 Identity.getAuthorizationClient(this).authorize(auth).addOnSuccessListener(this::authorized)
                     .addOnFailureListener(e->cancel("Check Google Play services and OAuth setup."));
             }else{
@@ -215,6 +228,7 @@ public final class MainActivity extends ComponentActivity {
     }
     void accountResult(String selected){
         if(destroyed)return;
+        if(!selected.equals(email()))SyncManager.pause(this);
         accountPrefs().edit().putString("email",selected).apply();
         int id=pending;pending=0;request=null;
         reply(id,new JSONObject(Collections.singletonMap("email",selected)),null);
@@ -245,6 +259,7 @@ public final class MainActivity extends ComponentActivity {
         CredentialManager manager=CredentialManager.create(this);
         Executor main=androidx.core.content.ContextCompat.getMainExecutor(this);
         if(logout){
+            SyncManager.pause(this);
             manager.clearCredentialStateAsync(new ClearCredentialStateRequest(),accountSignal,main,
                 new CredentialManagerCallback<Void,ClearCredentialException>(){
                     public void onResult(Void value){accountResult("");}
@@ -287,7 +302,13 @@ public final class MainActivity extends ComponentActivity {
         if(destroyed||pending==0)return;
         try{
             if(auth.hasResolution())startIntentSenderForResult(auth.getPendingIntent().getIntentSender(),GOOGLE,null,0,0,0);
-            else if(auth.getAccessToken()!=null)transfer(new Drive(auth.getAccessToken()),null);
+            else if(auth.getAccessToken()!=null){
+                Drive drive=new Drive(auth.getAccessToken());
+                if(request.optBoolean("enableSync")){
+                    SyncManager.enable(this,request.getString("account"),drive);
+                    int id=pending;pending=0;request=null;reply(id,SyncManager.state(this),"");
+                }else transfer(drive,null);
+            }
             else cancel("Drive access wasn’t granted.");
         }catch(Exception e){cancel("Can’t open Google authorization.");}
     }
@@ -333,6 +354,7 @@ public final class MainActivity extends ComponentActivity {
                 if(restore){
                     if(drive!=null)drive.download(f);
                     else try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(f)){Archive.copy(in,out);}
+                    SyncManager.pause(this);
                     archive.restore(f,pass);
                 }else{
                     archive.backup(f,pass);
@@ -344,20 +366,20 @@ public final class MainActivity extends ComponentActivity {
             finally{Arrays.fill(pass,'\0');if(f!=null)f.delete();}
         });
     }
-    @Override protected void onStart(){super.onStart();away=false;web.onResume();js("window.wake && wake()");}
+    @Override protected void onStart(){super.onStart();away=false;web.onResume();SyncManager.request(this,false);js("window.wake && wake()");}
     @Override protected void onStop(){
         away=true;boolean relock=pending==0;
         js("window.sleepApp && sleepApp("+relock+")");web.onPause();
         io.execute(()->{
             if(ambient!=null&&ambient.isPlaying())ambient.pause();
             if(media!=null){media.stop();media.cancel();}
-            if(relock&&journal!=null)journal.backgroundLock();
+            if(relock&&journal!=null){journal.backgroundLock();privateSession=false;}
         });
         super.onStop();
     }
     @Override protected void onDestroy(){
         destroyed=true;accountSignal.cancel();web.removeJavascriptInterface("Keep");web.destroy();
         io.execute(()->{if(ambient!=null)ambient.release();if(journal!=null)journal.close();});
-        io.shutdown();super.onDestroy();
+        super.onDestroy();
     }
 }
