@@ -21,7 +21,15 @@ function sound(){
 const cutoff=()=>String(Math.floor(pref.cut/60)).padStart(2,'0')+':'+String(pref.cut%60).padStart(2,'0');
 let googleEmail='';
 async function googleAccount(op){
- const result=await api(op);
+ let result;
+ try{result=await api(op)}
+ catch(err){
+   if(op==='googleOut')throw err;
+   modal('Google sign-in stopped',`<p style="white-space:pre-line;overflow-wrap:anywhere">${esc(err.message)}</p>
+   ${op==='googleIn'?btn('retryPicker','Try Android account picker','','primary full'):''}
+   ${btn('dismiss','Close','','quiet full')}`);
+   return;
+ }
  googleEmail=result.email;
  if(route==='settings'){
    const y=scrollY;
@@ -53,7 +61,7 @@ function settings(){
  <span class="cap">Google Drive · Optional</span><p>${googleEmail?'One encrypted snapshot in your private app folder.':'Choose an account before backing up or restoring.'}</p>
  ${btn('backup','Back up to Google Drive','lock','primary','drive')+btn('backup','Restore from Drive','undo','','drive-restore')}
  <small>Manual backup only. No background uploads.</small></section>
- <section class="card"><h3>About KeepSake</h3><p>1.3.0 · com.keepsake.journal.offline</p>
+ <section class="card"><h3>About KeepSake</h3><p>2.0 · com.keepsake.journal.offline</p>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
 }
 document.addEventListener('change',async e=>{
@@ -114,7 +122,7 @@ async function restyle(){
  const y=window.scrollY;appearance();await savePrefs();header();nav();$('main').innerHTML=studio();window.scrollTo(0,y);
 }
 Object.assign(actions,{
- google:googleAccount,unlock:()=>pinPrompt(),backup,sound,
+ retryPicker:async()=>{dismiss();await googleAccount("googlePicker")},google:googleAccount,unlock:()=>pinPrompt(),backup,sound,
  skin:async i=>{pref.skin=+i;pref.bg=-1;await restyle();say(skins[i][0])},
  ground:async i=>{pref.bg=+i;await restyle();say(grounds[i])},
  wall:async()=>{const r=await api('pick',{purpose:'wall'});pref.wall=r.wall;pref.bg=13;await restyle()},

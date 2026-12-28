@@ -148,7 +148,7 @@ public final class MainActivity extends ComponentActivity {
                         case "stop": media.stop();break;
                         case "finish": result=media.finish();break;
                         case "cancelRec": media.cancel();break;
-                        case "googleIn":case "googleOut":case "record":case "pick":case "backup":runOnUiThread(()->begin(id,op,a));return;
+                        case "googlePicker":case "googleIn":case "googleOut":case "record":case "pick":case "backup":runOnUiThread(()->begin(id,op,a));return;
                         case "audio": audio(a);break;
                         case "exit":runOnUiThread(()->moveTaskToBack(true));break;
                         default:throw new IOException("Unavailable action.");
@@ -186,8 +186,8 @@ public final class MainActivity extends ComponentActivity {
         if(pending!=0){reply(id,null,"Finish the open request first.");return;}
         pending=id;request=a;
         try{
-            if(op.equals("googleIn") || op.equals("googleOut")){
-                googleAccount(op.equals("googleOut"));
+            if(op.equals("googlePicker") || op.equals("googleIn") || op.equals("googleOut")){
+                googleAccount(op.equals("googleOut"),op.equals("googlePicker"));
             }else if(op.equals("record")){
                 if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC);
@@ -219,7 +219,29 @@ public final class MainActivity extends ComponentActivity {
         int id=pending;pending=0;request=null;
         reply(id,new JSONObject(Collections.singletonMap("email",selected)),null);
     }
-    void googleAccount(boolean logout){
+    void signInFailure(GetCredentialException e,boolean alternate){
+        String message=String.valueOf(e.getErrorMessage());
+        String lower=message.toLowerCase(Locale.ROOT);
+        java.util.regex.Matcher codes=java.util.regex.Pattern.compile("(?<![a-zA-Z0-9])[0-9]{1,6}(?![a-zA-Z0-9])").matcher(message);
+        StringBuilder status=new StringBuilder();
+        for(int n=0;n<3 && codes.find();n++)status.append(" / ").append(codes.group());
+        String play="unknown";
+        try {
+            com.google.android.gms.common.GoogleApiAvailability g=com.google.android.gms.common.GoogleApiAvailability.getInstance();
+            play=g.getErrorString(g.isGooglePlayServicesAvailable(this));
+        }catch(Exception ignored){}
+        String why;
+        if(!play.equals("SUCCESS")&&!play.equals("unknown"))why="Check Google Play services in Android settings.";
+        else if(lower.contains("28444")||lower.contains("developer")||lower.contains("configuration")||lower.contains("client id"))
+            why="Check the Android package and SHA-1 in the Web client’s Cloud project.";
+        else if(lower.contains("network")||lower.contains("connection"))why="Check your internet connection and try again.";
+        else if(e instanceof NoCredentialException)why="No matching account. Check Google accounts in Android settings.";
+        else if(e instanceof GetCredentialCancellationException)why="The Google prompt closed before sign-in completed.";
+        else if(e instanceof GetCredentialInterruptedException)why="The Google prompt was interrupted.";
+        else why="Google could not finish sign-in.";
+        cancel(why+"\n\n"+(alternate?"Account picker":"Google button")+" · "+e.getClass().getSimpleName()+status+"\nPlay services · "+play+"\nAndroid API "+Build.VERSION.SDK_INT);
+    }
+    void googleAccount(boolean logout,boolean alternate){
         CredentialManager manager=CredentialManager.create(this);
         Executor main=androidx.core.content.ContextCompat.getMainExecutor(this);
         if(logout){
@@ -236,7 +258,10 @@ public final class MainActivity extends ComponentActivity {
         if(BuildConfig.GOOGLE_WEB_ID.isEmpty()){
             cancel("Google sign-in needs a Web client ID in this build.");return;
         }
-        GetSignInWithGoogleOption option=new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_ID).build();
+        CredentialOption option=alternate
+            ? new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                .setServerClientId(BuildConfig.GOOGLE_WEB_ID).setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
+            : new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_ID).build();
         GetCredentialRequest input=new GetCredentialRequest.Builder().addCredentialOption(option).build();
         manager.getCredentialAsync(this,input,accountSignal,main,
             new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>(){
@@ -254,9 +279,7 @@ public final class MainActivity extends ComponentActivity {
                 }
                 public void onError(GetCredentialException e){
                     if(destroyed)return;
-                    if(e instanceof GetCredentialCancellationException)cancel("Cancelled");
-                    else if(e instanceof NoCredentialException)cancel("Add a Google account in Android settings first.");
-                    else cancel("Sign-in failed. Check connectivity, Google Play services and OAuth setup.");
+                    signInFailure(e,alternate);
                 }
             });
     }

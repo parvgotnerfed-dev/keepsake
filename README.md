@@ -1,6 +1,6 @@
 # KeepSake
 
-[Download v1.3 test APK](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v1.3/KeepSake-1.3-debug.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake 2.0](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v2.0/KeepSake-2.0.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -8,21 +8,25 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake 1.3.0 (4) |
+| App / version | KeepSake 2.0 (7) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
 | Build tools | JDK 17, Android Build Tools 36.0.0, Android Gradle Plugin 8.13.2, Gradle 8.13 |
 | Support | parvsrivastava626@gmail.com |
 
+## Moving your journal to another phone
+
+Signing in selects an account. To move entries, first choose **Settings → Back up to Google Drive** on the original device. On the new phone, select the same account and use **Restore from Drive** with your backup passphrase. Keep your original vault PIN. Drive holds one snapshot. A backup replaces that snapshot and a restore replaces the local journal. Export any local changes before restoring. Avoid backing up an empty journal over your saved copy.
+
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** The 1.3 test APK has a different signing certificate from previous test builds. Android cannot install it over either copy. If you build both versions yourself using a consistent signing key, you can install the update normally.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 2.0 uses the same signing certificate as the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake-1.3-debug.apk**, then use **Settings → Restore** and select the file. Restore replaces everything currently in the journal.
-4. Verify your entries and open the vault with the original PIN. Version 1.3 reads both archive formats. Version 1.0 cannot read new exports with tasks.
+3. Uninstall the old test build, install **KeepSake 2.0.apk**, then use **Settings → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+4. Verify your entries and open the vault with the original PIN. Version 2.0 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
 
@@ -48,7 +52,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake-1.3-debug.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake 2.0.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 7. In Settings, choose Sign in with Google. Verify the email before saving or restoring an encrypted backup. Try switching accounts and signing out. These actions leave the local journal intact. Signing in alone never uploads entries. Sign-in is for account selection and does not lock the app or authenticate to a developer backend.
 8. Test a restore on a separate installation with sample entries, the same Google account, backup passphrase and original vault PIN.
