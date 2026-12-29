@@ -1,0 +1,58 @@
+name: Publish KeepSake 2.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '04dd0aaabcbda60fce746f90a90d6fa4c22167b5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 04dd0aaabcbda60fce746f90a90d6fa4c22167b5
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-2.3.apk
+          gh api "repos/$GH_REPO/git/blobs/f92717abcfed4b0e9061f60b5788a3f03ee87186" --jq .content | base64 -d > "$apk"
+          echo "fef092d987e25b96771c68b443ea494fdc120c4247cedab933c0385d780fff0a  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='10' versionName='2.3'" info
+          grep -q android.permission.INTERNET info
+          cat > notes <<'NOTES'
+          Settings → Check for updates compares your version with the latest GitHub release when you tap it. You decide whether to open the release or download the APK.
+
+          Install over KeepSake 2.2. Your existing Google sync and journal settings are preserved.
+
+          There are no automatic update checks, downloads or mandatory updates.
+
+          SHA-256 fef092d987e25b96771c68b443ea494fdc120c4247cedab933c0385d780fff0a
+          NOTES
+          gh release create v2.3 "$apk" --target 04dd0aaabcbda60fce746f90a90d6fa4c22167b5 --title "KeepSake 2.3" --notes-file notes --latest
