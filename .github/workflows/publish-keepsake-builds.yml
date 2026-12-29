@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   check:
-    if: github.event.before == '7d238cfc1da5d58eec2eee2f1f9993466ddd6352'
+    if: github.event.before == 'a1c4bac3ceed5f1d1a7df6ba7418aeaf0cf87992'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,7 +23,7 @@ jobs:
           set -euo pipefail
           node tests/logic.test.js
           bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest --stacktrace || {
-            grep -h -A 12 '<failure' app/build/test-results/testDebugUnitTest/*.xml || true
+            grep -h -A 80 '<failure' app/build/test-results/testDebugUnitTest/*.xml || true
             exit 1
           }
   release:

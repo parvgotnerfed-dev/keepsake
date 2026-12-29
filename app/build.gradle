@@ -38,5 +38,6 @@ dependencies {
 if (providers.gradleProperty("androidScreens").isPresent()) {
     android.sourceSets.test.java.srcDir 'src/screens/java'
     android.testOptions.unitTests.includeAndroidResources = true
+    tasks.withType(Test).configureEach { systemProperty "robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2" }
     dependencies { testImplementation 'org.robolectric:robolectric:4.15.1' }
 }
