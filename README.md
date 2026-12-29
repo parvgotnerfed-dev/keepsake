@@ -1,6 +1,6 @@
 # KeepSake
 
-[Download KeepSake 2.3](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v2.3/KeepSake-2.3.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake v3](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v3/KeepSake-3.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -8,26 +8,26 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake 2.3 (10) |
+| App / version | KeepSake v3 (11) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
 | Build tools | JDK 17, Android Build Tools 36.0.0, Android Gradle Plugin 8.13.2, Gradle 8.13 |
 | Support | parvsrivastava626@gmail.com |
 
-**Settings → Check for updates** compares the installed version with the latest stable GitHub release only when tapped. You choose whether to open the release and download an APK.
+**Settings → About KeepSake → Check for updates** compares the installed version with the latest stable GitHub release only when tapped. You choose whether to open the release and download an APK.
 
 ## Home screen and app lock
 
 Add widgets through your launcher’s widget picker. Tap a To-do row to complete or reopen it. The page counter cycles through longer lists. Tap + for a small panel over your home screen. Write my day and Add a milestone open matching panels. Each quick save creates a separate ordinary page on your journal date. Existing text, photos and recordings stay intact. For rich formatting, attachments or private pages, use the full editor.
 
-Turn on **Settings → Lock KeepSake** to require authentication on return. On Android 11 and later, use strong biometrics or your screen lock. On Android 8–10, use your screen lock. The To-do widget hides its list while this setting is on. Tap to authenticate and manage tasks in the floating panel. This setting stays on this device. The vault has its own PIN.
+Turn on **Settings → Preferences → Lock KeepSake** to require authentication on return. On Android 11 and later, use strong biometrics or your screen lock. On Android 8–10, use your screen lock. The To-do widget hides its list while this setting is on. Tap to authenticate and manage tasks in the floating panel. This setting stays on this device. The vault has its own PIN.
 
 The padlock at the top opens your vault. Quarterly Wrapped lives in Insights. **Donate to KeepSake** opens the [support page](https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md).
 
 ## Moving your journal to another phone
 
-1. Install 2.3 over 2.0, 2.1 or 2.2 on your original phone. In Settings, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
+1. Install v3 over 2.0, 2.1, 2.2 or 2.3 on your original phone. In **Settings → Sync and Backup → Google sync**, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
 2. Wait for **Synced** and a time under Google sync. Keep the first device online until it finishes. Large photo and audio collections can take a while.
 3. On your other phone, sign in with the same Google account. The app downloads saved pages, moods, tasks, milestones, attachments, PIN-protected vault pages, wallpaper and journal preferences. Use your existing PIN in the vault. Launcher icons and unsaved drafts stay on their original phone.
 
@@ -39,12 +39,12 @@ Changes and deletions travel both ways. Different entries merge by ID. Simultane
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 2.3 uses the same signing certificate as 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 3 uses the same signing certificate as 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake 2.3.apk**, then use **Settings → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
-4. Verify your entries and open the vault with the original PIN. Version 2.3 reads both archive formats. Version 1.0 cannot read new exports with tasks.
+3. Uninstall the old test build, install **KeepSake-3.apk**, then use **Settings → Sync and Backup → Encrypted sync → Restore** and select the file. Restore replaces everything currently in the journal.
+4. Verify your entries and open the vault with the original PIN. Version 3 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
 
@@ -70,7 +70,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake 2.3.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake-3.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 7. Try the steps above with sample entries on two devices. Confirm the selected account, task completion, PIN unlock, attachment playback and deletion. Turn off connectivity, save a new page on each device, reconnect and check both appear.
 8. Test switching accounts and signing out. Confirm a different account cannot automatically receive a journal already linked to the first account. Check a separate manual export and restore.
@@ -95,12 +95,16 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 
 ## Using the journal
 
+- Type `/` on a new line or after a space to open writing commands. Choose lists, a quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
+- Titles wrap to three visible lines with a 240-character limit. Photos and files appear at the cursor. Drag the handle above a card, or place the cursor first, tap the handle and choose **Move to cursor**. Choose **Write below** to resume writing under a card. Older attachments start below the original text.
+- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains legal documents, donations and the manual update check.
+
 - **Journal** opens on the current logical date. Tap either arrow to move a day or tap the date to choose from a calendar. **Write My Day** opens the selected date, including any existing entry. Tap **Save** to choose an optional mood and tags. Tap a highlighted mood again to clear it. The first save fixes streak eligibility. At a 05:00 cutoff, 02:30 belongs to the previous date. The active streak can end yesterday while today is still open. Earlier backfills do not fill gaps or reset the active streak.
 - **Editor** opens straight to the page. Use the top buttons for undo, redo and Save. Tap **Aa** to set a font, size, text color, highlight or page background. Header, body and footer style the current paragraph. The plus button accepts photos, audio, PDFs and other files. Tap a caption or file title to edit it. Favorite photos are prioritized in Wrapped. Opening an original in another app grants read access to a temporary copy.
 - **Voice notes** appear at the cursor. Tap the microphone once to record and again to finish. Tap the triangle to play or pause. Drag a waveform between words or set the cursor first, then tap the waveform and choose **Move to cursor**. Tap the waveform for removal and file options. Recordings made in this build use sampled sound levels. Older and imported clips have a decorative waveform. Older recordings appear at the end of the text until moved.
-- **Vault** uses the in-app padlock and a 6–16 digit PIN. Choose a long, unique PIN. After five incorrect PINs, the device waits one minute. Each further mistake doubles the delay up to 24 hours. A successful PIN resets the count. No pages are erased. Tap **Save → Protect with PIN** in any entry or milestone. When editing a private page, choose **Keep in vault** to save changes. **Remove PIN and move to Journal** asks for your current PIN again even in an unlocked session. **Settings → Remove vault PIN** also requires the current PIN and an empty vault. The same vault PIN protects all private pages. Saving an existing public page privately moves it into the vault. Previous backups may still contain its original public copy. The journal, timeline, search, streaks and Wrapped exclude sealed pages. Moving one back restores its original eligibility. Save private edits before leaving the app. Backgrounding relocks the vault except during an active system picker request. PIN recovery is unavailable.
+- **Vault** uses the in-app padlock and a 6–16 digit PIN. Choose a long, unique PIN. After five incorrect PINs, the device waits one minute. Each further mistake doubles the delay up to 24 hours. A successful PIN resets the count. No pages are erased. Tap **Save → Protect with PIN** in any entry or milestone. When editing a private page, choose **Keep in vault** to save changes. **Remove PIN and move to Journal** asks for your current PIN again even in an unlocked session. **Settings → Preferences → Remove vault PIN** also requires the current PIN and an empty vault. The same vault PIN protects all private pages. Saving an existing public page privately moves it into the vault. Previous backups may still contain its original public copy. The journal, timeline, search, streaks and Wrapped exclude sealed pages. Moving one back restores its original eligibility. Save private edits before leaving the app. Backgrounding relocks the vault except during an active system picker request. PIN recovery is unavailable.
 - **To-do** keeps a separate list for each date, including future dates. Add with + or the keyboard, tap a task to cross it off, tap again to undo and use the bin to delete it. Journal and To-do remember dates separately while the app runs. **Insights** shows completed tasks divided by all tasks scheduled in the selected month, including future dates in that month. Deleting a task removes it from the calculation. Tasks are outside the vault and never affect journal streaks.
-- **Settings → Studio** has twelve skin previews, six launcher icons, thirteen built-in backgrounds including Still, and a custom photo option. Choosing a skin loads its matching backdrop. Pick a different backdrop afterwards. Android controls the final shape of the icon and might take a moment to refresh the launcher. The icon choice stays on this device. Settings also includes **Lite / Reduce Motion**.
+- **Settings → Appearances** has twelve skin previews, six launcher icons, thirteen built-in backgrounds including Still, and a custom photo option. Choosing a skin loads its matching backdrop. Pick a different backdrop afterwards. Android controls the final shape of the icon and might take a moment to refresh the launcher. The icon choice stays on this device. Appearances also includes **Lite / Reduce Motion**.
 - **Music** is in the upper-right corner. Lo-fi, music box and piano play through in a changing order. Rain, fireplace and forest wind loop as continuous soundscapes. Use the same menu for pause, volume or silence.
 - **Journal → Add a milestone** starts a separate page on the chosen date. Give it a title and attach a photo with **+**. The first photo is the cover unless you select another. Find public milestones and earlier turning points in **Insights → Core Memories**. A completed quarter appears on the next quarter’s Insights screen when it has entries. Use **Insights → Core Memories → Wrapped** for the current quarter. Swipe cards and use the upper arrows to choose earlier quarters.
 
@@ -108,7 +112,7 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 
 Entries are saved explicitly. Ordinary text, tasks and the search index reside in private SQLite storage. A device screen lock is recommended. Vault bodies are encrypted and have no plaintext summaries. Each attachment and thumbnail has a random key stored with the owning page. File operations run off the UI thread. The feed fetches 12 rows at a time, photo previews are sampled to at most 720 pixels on the long side, and the wallpaper is sampled to 1440. The app uses lightweight CSS animation and no real-time blur. The local statistics pass reads compact summaries across the journal. Pages have an 850,000-byte serialized metadata limit, with file contents stored separately.
 
-**Settings → Export** writes an encrypted `.kps` file via Android’s picker. Your pages, vault, tasks, attachments, wallpaper and journal preferences are included. Both local exports and manual Drive snapshots use a separate passphrase of 12 or more characters. Encryption uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random salt and AES-256-GCM records. The record index is authenticated and a terminal record is required. The vault remains sealed inside the backup. Source documents, readable temporary files and ordinary page text have different protections from a sealed archive. See the privacy policy.
+**Settings → Sync and Backup → Encrypted sync → Export** writes an encrypted `.kps` file via Android’s picker. Your pages, vault, tasks, attachments, wallpaper and journal preferences are included. Both local exports and manual Drive snapshots use a separate passphrase of 12 or more characters. Encryption uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random salt and AES-256-GCM records. The record index is authenticated and a terminal record is required. The vault remains sealed inside the backup. Source documents, readable temporary files and ordinary page text have different protections from a sealed archive. See the privacy policy.
 
 **Restore replaces all current journal data.** Export a separate known-good copy first. The app authenticates the archive before import, stages attachments in a fresh directory, and switches file generations in the SQLite transaction. Leave free space for the snapshot, temporary working files and extracted media. A Drive backup replaces one named snapshot for the selected account. Keep an independent copy and both secrets. The developer cannot recover a lost PIN or passphrase.
 

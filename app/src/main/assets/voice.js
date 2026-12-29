@@ -30,9 +30,10 @@ function mountVoices(legacy=true){
  }
  if(legacy)for(const m of page.media)if(m.type==='audio'&&!seen.has(m.id))$('#writing').append(voiceNode(m));
 }
-function insertVoice(m){
+function insertVoice(m){insertInline(voiceNode(m))}
+function insertInline(node){
  const range=writeRange();range.collapse(false);
- const node=voiceNode(m);range.insertNode(node);range.setStartAfter(node);range.collapse(true);selectRange(range);
+ range.insertNode(node);afterInline(node,range);
  node.scrollIntoView({block:'nearest'});requestAnimationFrame(revealCursor);
 }
 function recordUI(){
@@ -114,9 +115,9 @@ Object.assign(actions,{
  },
  cutVoice:id=>{dismiss();flushHistory();return actions.removeMedia(id)},
  reposition:id=>{
-    dismiss();const node=voiceElement(id),r=writeRange();
+    dismiss();const node=voiceElement(id)||mediaElement(id),r=writeRange();
     if(!node||node.contains(r.startContainer))return;
-    r.collapse(true);moveVoice(node,r);
+    r.collapse(true);moveInline(node,r);
  }
 });
 function voiceOptions(id){
@@ -124,15 +125,28 @@ function voiceOptions(id){
 }
 // A non-editable inline span travels with the surrounding paragraph. Only the wave
 // captures touch events, so the rest of the page remains scrollable while editing.
-let drag=null;
+let drag=null,dragged=false;
 function endDrag(){
  if(!drag)return;
  drag.node.classList.remove('moving');drag.marker.remove();drag=null;
 }
-function moveVoice(node,range){
+function afterInline(node,range){
+ if(node.dataset.attachment&&!node.nextSibling?.textContent&&!node.nextElementSibling)node.after(document.createElement('br'));
+ range.setStartAfter(node);range.collapse(true);selectRange(range);
+}
+function inlineOptions(node){
+ if(node.dataset.voice)return voiceOptions(node.dataset.voice);
+ const id=node.dataset.attachment;
+ modal('Attachment',btn('reposition','Move to cursor','pen','full',id)+btn('writeBelow','Write below','next','full',id));
+}
+actions.writeBelow=id=>{
+ dismiss();const node=mediaElement(id);if(!node)return;
+ afterInline(node,new Range());requestAnimationFrame(revealCursor);
+};
+function moveInline(node,range){
  if(!range||node.contains(range.startContainer))return;
- flushHistory();node.remove();range.insertNode(node);range.setStartAfter(node);range.collapse(true);
- selectRange(range);logChange('move');requestAnimationFrame(revealCursor);
+ flushHistory();node.remove();range.insertNode(node);afterInline(node,range);
+ logChange('move');requestAnimationFrame(revealCursor);
 }
 function dropRange(x,y,node){
  const body=$('#writing'),rect=body.getBoundingClientRect();
@@ -143,7 +157,7 @@ function dropRange(x,y,node){
     if(pos){r=document.createRange();r.setStart(pos.offsetNode,pos.offset);r.collapse(true)}
  }
  if(r&&body.contains(r.startContainer)&&!node.contains(r.startContainer)){
-    const target=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement)?.closest('[data-voice]');
+    const target=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement)?.closest('[data-voice],[data-attachment]');
     if(target){r.setStartAfter(target);r.collapse(true)}
     return r;
  }
@@ -153,11 +167,11 @@ function dropRange(x,y,node){
  return null;
 }
 document.addEventListener('pointerdown',e=>{
- const wave=e.target.closest('.wave');if(!wave||!e.isPrimary||e.button!==0)return;
- e.preventDefault();wave.setPointerCapture(e.pointerId);
+ const wave=e.target.closest('.wave,.grip');if(!wave||!e.isPrimary||e.button!==0)return;
+ dragged=false;e.preventDefault();wave.setPointerCapture(e.pointerId);
  const marker=document.createElement('i');marker.className='insert-mark';marker.hidden=true;
  document.body.append(marker);
- drag={node:wave.closest('.voice'),pointer:e.pointerId,x:e.clientX,y:e.clientY,started:false,marker};
+ drag={node:wave.closest('.voice,.media-card'),pointer:e.pointerId,x:e.clientX,y:e.clientY,started:false,marker};
 });
 document.addEventListener('pointermove',e=>{
  if(!drag||e.pointerId!==drag.pointer)return;
@@ -174,12 +188,17 @@ document.addEventListener('pointermove',e=>{
 document.addEventListener('pointerup',e=>{
  if(!drag||e.pointerId!==drag.pointer)return;
  const {node,started,range}=drag;endDrag();
- if(!started)voiceOptions(node.dataset.voice);
- else if(range)moveVoice(node,range);
+ dragged=started;
+ if(started&&range)moveInline(node,range);
+});
+// Wait for the tap to finish so its click cannot dismiss the new sheet.
+document.addEventListener('click',e=>{
+ const handle=e.target.closest('.wave,.grip');
+ if(handle&&!dragged)inlineOptions(handle.closest('.voice,.media-card'));
 });
 document.addEventListener('pointercancel',endDrag);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('.wave'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.wave,.grip'))e.preventDefault()});
 document.addEventListener('keydown',e=>{
- if(e.target.closest('.wave')&&['Enter',' '].includes(e.key)){e.preventDefault();voiceOptions(e.target.closest('.voice').dataset.voice)}
+ if(e.target.closest('.wave,.grip')&&['Enter',' '].includes(e.key)){e.preventDefault();inlineOptions(e.target.closest('.voice,.media-card'))}
 });
 

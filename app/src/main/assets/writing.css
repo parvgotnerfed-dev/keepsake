@@ -19,13 +19,12 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 .editor header [data-act=options] svg{stroke-width:4}
 .editor #shell main{position:static;animation:none;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding-block:6px 105px;color:var(--sheet-text,var(--ink));background:var(--sheet-bg,var(--bg));padding:0 23px 108px}
 .editor .manuscript{min-height:100%;display:flex;flex-direction:column;gap:0}
-.editor #shell #pageTitle{padding:17px 0 12px;border:0;border-radius:0;font:400 32px/1.24 var(--head);background:none;color:inherit;outline:none;letter-spacing:-.03em;caret-color:var(--sheet-text,var(--accent))}
+.editor #shell #pageTitle{margin:17px 0 12px;padding:0;border:0;border-radius:0;font:400 32px/1.24 var(--head);background:none;color:inherit;outline:none;letter-spacing:-.03em;caret-color:var(--sheet-text,var(--accent))}
 .editor #pageTitle::placeholder{color:inherit;opacity:.38}
 #writing{flex:1;min-height:120px;outline:none;padding:0 0 12px;cursor:text;user-select:text;-webkit-user-select:text;caret-color:var(--sheet-text,var(--accent));font:18px/1.64 var(--font);white-space:pre-wrap;overflow-wrap:anywhere}
 #writing h2,#writing h3{font:400 26px/1.35 var(--head);margin:8px 0}
 #writing blockquote{font-size:.86em;line-height:1.5;border-top:1px solid currentColor;margin:12px 0 0;padding:9px 0;opacity:.8}
 #writing p{color:inherit;margin:0}
-.editor #attachments:not(:empty){padding:10px 2px 8px;gap:22px}
 .editor .folder{border:1.4px solid #b77c50;border-radius:5px 17px 17px 17px}
 .editor .float-zone{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(92vw,420px);z-index:5;display:flex;align-items:center;flex-direction:column;gap:8px;pointer-events:none;color:var(--ink)}
 .floating,#formatPanel{background:var(--paper);border:1px solid var(--line);box-shadow:0 7px 19px #23163712,0 2px 5px #291a4012;pointer-events:auto}
@@ -40,7 +39,6 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 #formatPanel{border-radius:22px;padding:10px 12px;width:100%;max-height:calc(100vh - 157px);overflow:auto;overscroll-behavior:contain;animation:arrive .16s}
 .tools-line{display:flex;align-items:center;justify-content:space-around;gap:4px}
 .tools-line+.tools-line{margin-top:6px}
-.tools-line select{width:50%;padding:8px 10px;min-height:40px;background:var(--bg);border-radius:12px}
 .tools-line button{color:var(--ink);border-radius:10px;min-width:35px;flex:1;font-family:DM}
 .tools-line [data-act=format]{font:19px DM}
 .tools-line [data-act=format][aria-pressed=true],.tools-line button:active{background:var(--tint);color:var(--accent)}
@@ -84,7 +82,7 @@ body.editor{overflow:hidden;overscroll-behavior:none}
  .editor #shell header{padding-block:7px}
  .editor .float-zone{bottom:8px}
  .editor #shell main{padding-bottom:78px}
- .editor #shell #pageTitle{padding-block:10px}
+
  .editor.tools-open #shell main{padding-bottom:82vh}
 }
 @media(max-height:350px){.editor.tools-open .floating{display:none}#formatPanel{max-height:calc(100vh - 83px)}}
@@ -97,3 +95,28 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 #writing:empty:before{content:attr(data-prompt);color:inherit;opacity:.5;pointer-events:none;font-style:italic}
 #shell .milestone{margin-top:14px}
 #overlay .save-options .feeling{margin:0}
+
+.editor #shell #pageTitle{resize:none;flex:none;white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;max-height:3.72em;scrollbar-width:thin}
+#writing h1{font:400 1.8em/1.25 var(--head);margin:.25em 0}
+#writing ul,#writing ol{margin:4px 0;padding-inline-start:1.6em}
+#writing hr,#commandMenu hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+#writing hr{border-color:currentColor;opacity:.35}
+#writing .media-card{display:flex;flex-direction:column;gap:6px;white-space:normal;font:15px var(--font);text-align:left;user-select:none;-webkit-user-select:none;transform:none;margin-block:16px;padding-top:0}
+#writing .folder{margin-top:30px}
+#writing .folder:before{margin-top:-14px}
+.media-card .grip{display:grid;place-items:center;align-self:center;cursor:grab;width:96px;height:32px;touch-action:none}
+.media-card .grip svg{pointer-events:none}
+.media-card.moving{opacity:.35;pointer-events:none}
+.media-card img{pointer-events:none}
+#formatPanel [data-act=typePicker]{background:var(--bg);color:var(--ink);justify-content:space-between;padding-inline:12px;font-family:var(--font)}
+#formatPanel [data-act=typePicker] svg{transform:rotate(90deg)}
+#commandMenu{position:fixed;z-index:15;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:25px;box-shadow:0 8px 30px #100e2226,0 1px 4px #100e2212;padding:9px 12px;overflow:auto;overscroll-behavior:contain;width:min(263px,calc(100vw - 16px));scrollbar-width:thin}
+#commandMenu[data-anchor=face],#commandMenu[data-anchor=size]{width:min(210px,80vw);border-radius:17px}
+#commandMenu>b{display:block;color:var(--dim);font-size:14px;margin:8px 7px 9px}
+#commandMenu button{color:inherit;gap:12px;min-height:51px;font-size:16px;border-radius:12px;text-align:left}
+#commandMenu button.current,#commandMenu button:active{background:var(--tint)}
+#commandMenu .mini{display:grid;place-items:center;color:white;width:33px;height:33px;flex:none;border-radius:9px;font:500 18px DM}
+#commandMenu hr{margin:8px 4px}
+[data-s="3"] #commandMenu{background:#303030}
+[data-s="10"] #commandMenu{border-radius:4px;box-shadow:3px 3px var(--ink)}
+@media(max-height:485px){.editor #shell #pageTitle{margin-block:10px}}

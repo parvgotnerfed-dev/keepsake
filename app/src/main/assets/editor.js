@@ -12,22 +12,54 @@ function floatingTools(){
  <i></i>${btn('record','','mic','quiet circle','','id="record" aria-label="Record voice note"')}
  <i></i>${ib('attach','plus','Add an attachment','','quiet circle')}</div></div>`;
 }
-function attachments(){
- return page.media.filter(m=>m.type!=='audio').map(m=>{
+function mediaCard(m){
    const id=esc(m.id),image=m.type==='image';
    const caption=`<input aria-label="${image?'Caption':'Custom title'}" data-caption="${id}" maxlength="240" class="caption ${image?'':'filetitle'}" placeholder="Add a caption…" value="${esc(image?m.caption:m.title)}">`;
-   const controls=`<div class="spread wrap">${ib('removeMedia','trash','Detach',id)}
+   const controls=`<span class="spread wrap">${ib('removeMedia','trash','Detach',id)}
    ${image?btn('favorite',page.favorite===id?'Favorite':'Favorite?','heart',page.favorite===id?'chosen':'',id):tag((m.size/1048576).toFixed(2)+' MB')}
-   ${btn('view','Open','next','',id)}</div>
+   ${btn('view','Open','next','',id)}</span>
    ${image&&page.milestone?btn('cover',page.cover===id?'Cover photo':'Use as cover','photo',page.cover===id?'chosen full':'full',id):''}`;
-   if(image)return `<div class="polaroid">${photo(id)}${caption}${controls}</div>`;
-   return `<div class="folder"><div class="row">${icon('file',31)}${tag((m.ext||'file').toUpperCase())}</div>${caption}${controls}</div>`;
- }).join('');
+   const node=document.createElement('span');
+   node.dataset.attachment=m.id;
+   node.contentEditable='false';node.className='media media-card '+(image?'polaroid':'folder');
+   const handle=`<span class="grip" tabindex="0" role="button" aria-label="Drag to move, tap for options"><svg width="36" height="16" viewBox="0 0 36 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 5h24M6 11h24"/></svg></span>`;
+   node.innerHTML=handle+(image?photo(id):`<span class="row">${icon('file',26)}${tag((m.ext||'file').toUpperCase())}</span>`)+caption+controls;
+   return node;
 }
-function paintMedia(){if($('#attachments'))$('#attachments').innerHTML=attachments()}
+function mediaElement(id){
+ return $$('#writing [data-attachment]').find(node=>node.dataset.attachment===id);
+}
+function paintMedia(legacy=false){
+ const seen=new Set();
+ for(const node of $$('#writing [data-attachment]')){
+   const m=page.media.find(m=>m.id===node.dataset.attachment&&m.type!=='audio');
+   if(!m||seen.has(m.id)){node.remove();continue}
+   seen.add(m.id);node.replaceWith(mediaCard(m));
+ }
+ // Older entries kept photos and files separately, after all the text.
+ if(legacy)for(const m of page.media)if(m.type!=='audio'&&!seen.has(m.id))$('#writing').append(mediaCard(m));
+ const last=$('#writing').lastChild;
+ if(last?.classList?.contains('media-card'))last.after(document.createElement('br'));
+}
+function fitTitle(){
+ const field=$('#pageTitle');if(!field)return;
+ const scroll=$('main').scrollTop;
+ field.style.height='auto';field.style.height=field.scrollHeight+'px';
+ $('main').scrollTop=scroll;
+}
+window.addEventListener('resize',fitTitle);
+function plainText(html){
+ // Read the sanitized content without the attachment buttons, handles and labels.
+ const temp=document.createElement('div');
+ temp.style.cssText='position:fixed;left:-200vw;white-space:pre-wrap;visibility:visible';
+ temp.innerHTML=html;
+ for(const el of $$('[data-attachment],hr',temp))el.replaceWith(document.createElement('br'));
+ for(const el of $$('[data-voice]',temp))el.replaceWith(' ');
+ document.body.append(temp);const value=temp.innerText.trim();temp.remove();return value;
+}
 function disposeEditor(){
  api('editing',{on:false});
- editorId++;savedRange=null;stopMeter();stopProgress();clearHistory();endDrag();
+ closeMenu();editorId++;savedRange=null;stopMeter();stopProgress();clearHistory();endDrag();
  recording=false;tape='';document.body.classList.remove('tools-open');
  if($('main'))$('main').removeAttribute('style');
 }
@@ -50,17 +82,26 @@ async function edit(id,day=stamp.today,milestone=false){
  $('main').innerHTML=`<div class="manuscript">
  <div class="folio">${icon(page.milestone?'flag':'pen',18)}
  <b>${page.milestone?'Milestone':'My day'}</b><i></i><time>${fmt(page.day,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time></div>
- <input id="pageTitle" placeholder="${page.milestone?'Milestone title':'Title'}" maxlength="240" value="${esc(page.title)}" aria-label="Page title" autocomplete="off" enterkeyhint="next">
+ <textarea rows="1" id="pageTitle" placeholder="${page.milestone?'Milestone title':'Title'}" maxlength="240" aria-label="Page title" autocomplete="off" enterkeyhint="next">${esc(page.title)}</textarea>
  <div id="writing" data-prompt="${page.milestone?'What made this moment special?':'A thought, a feeling, a little detail…'}" role="textbox" aria-label="Note" aria-multiline="true" contenteditable="true" spellcheck="true"></div>
- <div id="attachments" class="media col">${attachments()}</div></div>${floatingTools()}`;
+ </div>${floatingTools()}`;
  const body=$('#writing');
  body.innerHTML=clean(page.html);
- mountVoices();paperColor(page.paper);clearHistory();
- body.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+ mountVoices();paintMedia(true);fitTitle();document.fonts.ready.then(fitTitle);paperColor(page.paper);clearHistory();
+ body.onpaste=e=>{if(e.target!==body)return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
  body.ondrop=e=>e.preventDefault();
- $('#pageTitle').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();body.focus()}};
+ $('#pageTitle').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();body.focus()}};
  $('main').oninput=e=>{
    if(!page||e.target.closest('#formatPanel'))return;
+   if(e.target.id==='pageTitle')fitTitle();
+   if(e.target===body){
+     if(!e.isComposing)detectSlash(e);
+     if(page.media.length){
+       const ids=new Set($$('#writing [data-attachment]').map(el=>el.dataset.attachment));
+       if(!ids.has(page.favorite))page.favorite='';
+       if(!ids.has(page.cover))page.cover='';
+     }
+   }
    if(e.target.id==='writing'&&(tape||pausedVoice)&&!voiceElement(tape||pausedVoice)){api('stop');tapeDone()}
    if(e.target.hasAttribute('data-caption')){
      const m=page.media.find(x=>x.id===e.target.dataset.caption);
@@ -69,7 +110,10 @@ async function edit(id,day=stamp.today,milestone=false){
    dirty=true;
    if(!e.isComposing)logChange('type');
  };
- body.oncompositionend=()=>logChange('type');
+ body.oncompositionend=e=>{
+   if(e.data==='/'&&e.target===body)detectSlash({inputType:'insertCompositionText',data:e.data});
+   logChange('type');
+ };
  $('main').scrollTop=0;window.scrollTo(0,0);
  logChange('open');(page.milestone&&!page.title?$('#pageTitle'):body).focus({preventScroll:true});
 }
@@ -77,14 +121,14 @@ function collect(){
  page.title=$('#pageTitle').value.trim();
  if(page.milestone)page.chapter=page.title;
  page.html=clean($('#writing').innerHTML);
- page.plain=$('#writing').innerText.trim();
+ page.plain=plainText(page.html);
  if(!page.id||dirty){page.skin=pref.skin;page.sound=playing?pref.sound:'silent'}
- return page.rate||page.title||page.plain||page.chapter||page.tags.length||page.media.some(m=>m.type!=='audio')||$('#writing [data-voice]');
+ return page.rate||page.title||page.plain||page.chapter||page.tags.length||$('#writing [data-attachment],#writing [data-voice],#writing hr');
 }
 function askSave(){
  if(saving)return;
  if(recording)return say('Finish your voice note first.');
- closeFormat();
+ closeMenu();closeFormat();
  collect();
  $('#writing').blur();$('#pageTitle').blur();
  if(page.milestone&&!page.title){$('#pageTitle').focus();return say('Give your milestone a title.')}
@@ -120,8 +164,8 @@ async function save(hidden=privateMode,pin=''){
  const active=page,source=privateMode,move=hidden!==source;
  saving=true;
  try{
-   const inline=new Set($$('#writing [data-voice]').map(v=>v.dataset.voice));
-   const data={...page,media:page.media.filter(m=>m.type!=='audio'||inline.has(m.id))};
+   const inline=new Set($$('#writing [data-voice],#writing [data-attachment]').map(v=>v.dataset.voice||v.dataset.attachment));
+   const data={...page,media:page.media.filter(m=>inline.has(m.id))};
    await api('save',{hidden,fromPrivate:source,page:data,pin});
    if(active!==page)return;
    dismiss();dirty=false;await api('stop');tape='';
@@ -164,7 +208,7 @@ Object.assign(actions,{
  options:()=>modal('Page options',btn('delete','Delete this page','trash','full')),
  attach:()=>{
    if(recording)return say('Finish your voice note first.');
-   closeFormat();
+   closeMenu();closeFormat();
    modal('Add to your page',btn('pick','Photo','photo','full','image')+btn('pick','Any file','clip','full','file'));
  },
  pick:async purpose=>{
@@ -173,7 +217,7 @@ Object.assign(actions,{
    if(m.type==='audio')insertVoice(m);
    else{
      if(page.milestone&&m.type==='image'&&!page.cover)page.cover=m.id;
-     paintMedia();$('#attachments').lastElementChild?.scrollIntoView({block:'center'});
+     insertInline(mediaCard(m));
    }
    logChange('add');
  },
@@ -183,8 +227,8 @@ Object.assign(actions,{
    if(id===tape||id===pausedVoice){await api('stop');tapeDone()}
    if(!page)return;
    flushHistory();page.media=page.media.filter(m=>m.id!==id);
-   voiceElement(id)?.remove();
-   if(id===page.cover)page.cover=page.media.find(m=>m.type==='image')?.id||'';
+   voiceElement(id)?.remove();mediaElement(id)?.remove();
+   if(id===page.cover)page.cover=page.media.find(m=>m.type==='image'&&mediaElement(m.id))?.id||'';
    if(id===page.favorite)page.favorite='';
    paintMedia();logChange('remove');
  },

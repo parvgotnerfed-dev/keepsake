@@ -85,6 +85,74 @@ with sync_playwright() as pw:
     assert not errors,errors
  try:
     pg.wait_for_selector('.hero')
+    # Long body, saved caret at the bottom, title typed at the top.
+    act('stepDay',-1);act('new')
+    pg.fill('#writing','Long entry\n'*90)
+    pg.press('#writing','Control+End')
+    pg.evaluate("remember();$('main').scrollTop=0")
+    pg.fill('#pageTitle','Title ' * 44)
+    pg.wait_for_timeout(130)
+    assert pg.evaluate("$('#pageTitle').value.length===240 && $('main').scrollTop<10 && $('#pageTitle').scrollWidth<=$('#pageTitle').clientWidth+1")
+    assert 80<pg.locator('#pageTitle').bounding_box()['height']<165
+    snap('wrappedTitle')
+    pg.fill('#pageTitle','Test entry')
+    pg.evaluate("$('#writing').replaceChildren();$('#writing').focus()")
+    def slash(key):
+        pg.keyboard.type('/')
+        pg.wait_for_selector('#commandMenu')
+        pg.tap('#commandMenu [data-v="'+key+'"]')
+    pg.keyboard.type('https://example.com')
+    assert not pg.locator('#commandMenu').count()
+    for key,tag in [('bullet','ul'),('number','ol'),('title','h1'),('subtitle','h2')]:
+        pg.evaluate("$('#writing').replaceChildren();$('#writing').focus()")
+        slash(key)
+        pg.keyboard.type('Line')
+        assert pg.locator('#writing '+tag).count(),pg.inner_html('#writing')
+        assert '<'+tag in pg.evaluate("collect();page.html")
+    for key in ('left','center','right'):
+        pg.fill('#writing','Some text ')
+        pg.press('#writing','End')
+        slash(key)
+        pg.keyboard.type('Aligned')
+        html=pg.evaluate("collect();page.html")
+        assert '/' not in pg.inner_text('#writing')
+        if key!='left':assert 'text-align: '+key in html,html
+    pg.evaluate("$('#writing').replaceChildren();$('#writing').focus()")
+    slash('quote');pg.keyboard.type('wow')
+    assert pg.inner_text('#writing')=='"wow"',pg.inner_html('#writing')
+    pg.press('#writing','End');pg.press('#writing','Enter')
+    slash('divider')
+    pg.keyboard.type('Above')
+    assert pg.locator('#writing hr').count()
+    pg.press('#writing','Enter')
+    pg.keyboard.type('/')
+    assert 'Recently used' in pg.inner_text('#commandMenu')
+    snap('commands')
+    pg.tap('#commandMenu [data-v=file]');act('pick','image')
+    pg.keyboard.type('Below image')
+    pg.press('#writing','Enter')
+    act('attach');act('pick','file')
+    pg.keyboard.type('Below file')
+    pg.fill('[aria-label=Caption]','Caption test')
+    snap('media')
+    html=pg.evaluate('collect();page.html')
+    assert html.index('Above')<html.index('data-attachment')<html.index('Below image')<html.rindex('data-attachment')<html.index('Below file'),html
+    assert 'Open' not in pg.evaluate('page.plain')
+    pg.evaluate("""()=>{const r=new Range();r.selectNodeContents($('#writing'));r.collapse(true);selectRange(r)}""")
+    pg.wait_for_timeout(180);pg.locator('.grip').last.evaluate("el=>el.scrollIntoView({block:'center'})");pg.wait_for_timeout(100)
+    pg.locator('.grip').last.tap()
+    act('reposition')
+    assert pg.inner_html('#writing').index('folder')<pg.inner_html('#writing').index('Above')
+    act('history',-1);act('history',1)
+    act('save');act('journalSave');act('new')
+    assert pg.input_value('[aria-label=Caption]')=='Caption test'
+    assert pg.locator('#writing hr').count()==1 and pg.locator('.media-card').count()==2
+    assert pg.inner_html('#writing').index('folder')<pg.inner_html('#writing').index('Above')
+    # Legacy attachments are loaded once without requiring a migration.
+    act('leave');pg.evaluate("store[0].html='Old note'")
+    act('new');assert pg.locator('.media-card').count()==2
+    act('leave');pg.evaluate('store.length=0');act('stepDay',1)
+    check()
     snap('home')
     assert not pg.locator('aside,.week').count() and pg.locator('.ratings').count()==0
     act('stepDay',-1);assert pg.locator('.date-key').get_attribute('data-v')=='2026-12-27'
@@ -180,15 +248,19 @@ with sync_playwright() as pw:
     act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
     act('go','settings')
+    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Sync and Backup','About KeepSake']
+    snap('settingsRoot')
     assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
+    act('section','preferences')
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
     pg.uncheck('#appLock');assert not pg.evaluate('window.locked')
     assert pg.evaluate('!window.checks')
-    act('updates');assert 'up to date' in pg.inner_text('#overlay');act('dismiss')
+    act('section','');act('section','about');act('updates');assert 'up to date' in pg.inner_text('#overlay');act('dismiss')
     pg.evaluate("window.latest='v2.10'");act('updates');assert 'Update available' in pg.inner_text('#overlay')
     assert pg.evaluate('!window.releaseOpened');act('release');assert pg.evaluate('window.releaseOpened');act('dismiss')
     pg.evaluate("window.latest='broken'");act('updates');assert 'Couldn’t check' in pg.inner_text('#overlay');act('dismiss')
     act('donate');assert pg.evaluate('window.donation')
+    act('section','');act('section','sync');act('section','google')
     pg.evaluate('window.failLogin=true');act('google','googleIn')
     assert '28444' in pg.locator('#overlay').inner_text()
     act('retryPicker')
@@ -197,21 +269,21 @@ with sync_playwright() as pw:
     assert 'Syncing' in pg.locator('#googlePanel').inner_text()
     pg.evaluate('syncUpdate(true)')
     assert 'Synced' in pg.locator('#googlePanel').inner_text()
-    act('google','googleIn');act('backup','drive')
+    act('google','googleIn');act('section','sync');act('section','encrypted');act('backup','drive')
     assert 'reader2@example.com' in pg.locator('#overlay').inner_text()
-    act('dismiss');act('google','googleOut')
+    act('dismiss');act('section','sync');act('section','google');act('google','googleOut')
     assert 'reader2@example.com' not in pg.locator('main').inner_text()
-    act('backup','drive-restore')
+    act('section','sync');act('section','encrypted');act('backup','drive-restore')
     assert 'reader3@example.com' in pg.locator('#overlay').inner_text()
     assert pg.evaluate('window.syncAccount')=='reader2@example.com'
-    act('dismiss');act('google','googleOut');act('go','studio');snap('studio');check()
+    act('dismiss');act('section','sync');act('section','google');act('google','googleOut');act('go','settings');act('section','appearances');act('section','skins');snap('studio');check()
     assert pg.locator('.sample-screen').count()==12
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
-    act('studioTab','icons');snap('icons')
+    act('section','appearances');act('section','icons');snap('icons')
     for idx in range(6):
         act('iconChoice',idx)
         assert pg.locator('.choice[aria-pressed=true]').get_attribute('data-v')==str(idx)
-    act('studioTab','skins')
+    act('section','appearances');act('section','skins')
     for i in range(12):
         act('skin',i);act('go','home');check()
         for w in (320,360,390):
@@ -231,8 +303,8 @@ with sync_playwright() as pw:
         pg.set_viewport_size({'width':390,'height':844})
         if i==3:
             act('stepDay',-1);act('new');snap('black');act('leave');act('stepDay',1)
-        act('go','settings');act('go','studio')
-    act('skin',0);act('studioTab','grounds');act('ground',9);act('go','home')
+        act('go','settings');act('section','appearances');act('section','skins')
+    act('skin',0);act('section','appearances');act('section','grounds');act('ground',9);act('go','home')
     act('search');pg.fill('#query','Flowers');pg.wait_for_timeout(350);act('edit');act('save');act('secureSave')
     pg.fill('#pin','123456');pg.fill('#again','123456');act('verify')
     assert 'A little joy' not in pg.locator('main').inner_text()
@@ -243,11 +315,14 @@ with sync_playwright() as pw:
     assert pg.locator('#pin').count() and pg.evaluate('store.filter(e=>e.hidden).length')==1
     pg.fill('#pin','123456');act('verifyRemoval')
     assert pg.locator('.memory').count()==2
-    act('go','settings');act('removePin');pg.fill('#pin','654321');act('verifyRemoval')
+    act('go','settings');act('section','preferences');act('removePin');pg.fill('#pin','654321');act('verifyRemoval')
     assert pg.locator('#pin').count() and pg.evaluate('clock.pin')
     pg.fill('#pin','123456');act('verifyRemoval');assert not pg.evaluate('clock.pin')
-    act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
-    act('dismiss');pg.fill('#cut','05:00');pg.check('#lite')
+    act('section','about');act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
+    act('dismiss');act('section','');act('section','preferences');act('clock')
+    pg.fill('#time0','05');pg.fill('#time1','00');act('setTime')
+    assert pg.inner_text('#cut')=='05:00'
+    pg.evaluate('goBack()');act('section','appearances');pg.check('#lite')
     act('sound',scope='header');act('track','rain');act('dismiss');act('go','home')
     act('stepDay',-1);act('new');pg.fill('#writing','sealed at creation');act('save');act('secureSave')
     pg.fill('#pin','123456');pg.fill('#again','123456');act('verify')
@@ -265,8 +340,8 @@ with sync_playwright() as pw:
     pg.locator('#formatPanel').wait_for()
     for command in ('bold','italic','underline','strikeThrough'):
         pg.locator('[data-v="'+command+'"]').tap()
-    pg.select_option('#face','Lora')
-    pg.select_option('#size','5')
+    pg.tap('#face');pg.tap('#commandMenu [data-v=Lora]')
+    pg.tap('#size');pg.tap('#commandMenu [data-v="5"]')
     pg.locator('[data-v="h2"]').tap()
     assert pg.locator('#writing h2').count()
     pg.locator('[data-v="p"]').tap()

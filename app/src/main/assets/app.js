@@ -69,7 +69,7 @@ function header(){
 }
 function nav(){
  $('nav').innerHTML=[['home','book','Journal'],['stats','stats','Insights'],['new','pen','My Day'],['todo','todo','To-do'],['settings','settings','Settings']].map(([key,k,label])=>key==='new'?ib('new','pen','Write in My Day','','primary circle'):
- btn('go',icon(k,23)+label,'','tab '+((route===key||(route==='studio'&&key==='settings')||(route==='core'&&key==='stats'))?'on':''),key)).join('');
+ btn('go',icon(k,23)+label,'','tab '+((route===key||(route==='core'&&key==='stats'))?'on':''),key)).join('');
 
 }
 const title=(t,sub='')=>`<div class="spread" style="margin:10px 0 18px"><h1>${t}</h1>${sub}</div>`;
@@ -106,13 +106,13 @@ async function go(to='home'){
  savedRange=null;page=null;route=to;
  document.body.classList.remove('editor');$('main').oninput=null;
  stamp=await api('clock');
- rows=['core','settings','stats'].includes(to)?await api('list',{stats:true}):[];
+ rows=['core','stats'].includes(to)?await api('list',{stats:true}):[];
  if(id!==revision)return;
  header();nav();let view='';
  if(to==='home'){if(selected('home')>stamp.today)chosenDay.home='';view=home()}
  if(to==='todo')view=todoView();
- if(to==='studio')view=studio();
- if(to==='settings')view=settings();
+
+ if(to==='settings'){section='';view=settings()}
  if(to==='stats'){month=stamp.today.slice(0,7);view=statsView()}
  if(to==='search')view=title('Find a memory')+`<input id="query" type="search" placeholder="Words, chapter or tag" value="${esc(search)}"><div class="col" id="feed" style="margin-top:18px"></div>`;
  if(to==='core')view=title('Core Memories',btn('wrapped','Wrapped','spark','',0))+`<p>The days that changed things.</p><div id="feed" class="col timeline"></div>`;
@@ -144,8 +144,9 @@ Object.assign(actions,{
 });
 window.goBack=()=>{
  if(!$('#overlay').hidden)return dismiss();
+ if(route==='editor'&&$('#commandMenu'))return closeMenu();
  if(route==='editor')return $('#formatPanel')?closeFormat():leaveEditor();
- if(route==='studio')return go('settings');
+ if(route==='settings'&&section)return actions.section(sections[section][2]||'');
  if(route==='core')return go('stats');
  if(route!=='home')return go('home');
  api('exit');

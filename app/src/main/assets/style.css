@@ -186,3 +186,14 @@ input[type=checkbox]:checked::after{transform:translateY(-1px) rotate(-45deg) sc
 input[type=checkbox]:active{transform:scale(.91)}
 .save-options .feeling{padding:4px 0 8px}
 .save-options #tags{margin-top:10px}
+
+.settings-list{padding-block:5px}
+.settings-list>button,.settings-list>.line,.settings-list>small{display:flex;align-items:center;gap:13px;border:0;border-radius:0;min-height:60px;padding:13px 3px;font-size:16px;color:var(--ink)}
+.settings-list>small{font-size:14px;color:var(--dim)}
+.card.settings-list>*+*{border-top:1px solid var(--line)}
+.settings-list>button>svg,#cut{color:var(--accent)}
+.setting-icon{display:grid;place-items:center;background:var(--tint);color:var(--accent);width:40px;height:40px;border-radius:min(14px,var(--radius))}
+.clock-row{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--accent);font-size:30px}
+.clock-row .col{align-items:center;gap:8px}
+.clock-row .col input{width:92px;font:700 36px DM;text-align:center;color:var(--ink);background:var(--bg)}
+.clock-row button{font-size:24px}

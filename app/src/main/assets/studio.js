@@ -1,8 +1,6 @@
 'use strict';
-let launcher=0,studioTab='skins';
-function studio(){
- const tabs=[['skins','Skins'],['icons','App icons'],['grounds','Backgrounds']];
- const controls=tabs.map(([key,label])=>btn('studioTab',label,'','quiet',key,'aria-pressed="'+(studioTab===key)+'"')).join('');
+let launcher=0;
+function gallery(studioTab){
  let choices;
  if(studioTab==='skins')choices=skins.map((s,i)=>skinPreview(i)).join('');
  if(studioTab==='icons')choices=covers.map(([name,bg,angle,paths],i)=>{
@@ -17,9 +15,7 @@ function studio(){
     return option('ground',i,selected===i,label,`<span class="swatch g${i}" ${bg}></span>`);
    }).join('');
  }
- return `<div class="row studio-title">${ib('go','back','Back to Settings','settings')}<h1>Studio</h1></div>
- <div class="segments">${controls}</div>
- ${studioTab==='grounds'?btn('wall','Use my own wallpaper','photo','full'):''}
+ return `${studioTab==='grounds'?btn('wall','Use my own wallpaper','photo','full'):''}
  <div class="grid gallery ${studioTab}">${choices}</div>`;
 }
 function option(action,id,on,name,content){
@@ -38,11 +34,10 @@ function skinPreview(i){
  return option('skin',i,pref.skin===i,name,panel);
 }
 Object.assign(actions,{
- studioTab:key=>{studioTab=key;$('main').innerHTML=studio();window.scrollTo(0,0)},
  iconChoice:async i=>{
    if(launcher===+i)return;
    launcher=await api('icon',{index:+i});
-   if(route==='studio')$('main').innerHTML=studio();
+   if(route==='settings')$('main').innerHTML=settings();
    say('Your launcher may take a moment to update.');
  }
 });

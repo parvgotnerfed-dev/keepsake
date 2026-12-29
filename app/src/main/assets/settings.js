@@ -45,7 +45,8 @@ window.syncUpdate=async changed=>{
  if(route==='home'){header();if(route==='home')await feed()}
  else if(route==='todo')await loadTasks();
  else if(route==='search')await feed();
- else if(['core','settings','stats','studio'].includes(route))await go(route);
+ else if(route==='settings')$('main').innerHTML=settings();
+ else if(['core','stats'].includes(route))await go(route);
  if(route!=='editor')scrollTo(0,y);
 };
 async function syncEnable(){
@@ -80,7 +81,7 @@ async function googleAccount(op,manual=false){
 }
 function googlePanel(){
  const signIn=btn('google','<img alt="" width="20" height="20" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAEf0lEQVR4Ae1XA3gjaxS9a9u2nX9mvZsM1kymz7Zt27b9XjJrK22fbdvMpA7q9n/3z/etp4M0WpzvO3Wbc+49994p7A84iLypU9vkidyioMTdERS5rQGB/IgsQVYHBL4mKPHhoMD/EhRJjiby92oiySqePr0DpBP0OmgYEy3ya1FcOYqkdhiQSFVQIFs0mfPQQw5pBKkEVvqwgMh/x4Qkgqxj2LnDky9cnjQEK/dG3GJNiEV5PSBxAyEZwOwej1GJJkCoWbRCbEYSl3WABmzwEizUnCJ/ckLEY1ufSbV4Nl+ak+9e/9gI3D37rHjcNCfGK0IT+IqAxH+PH7+Dc/OWJpFvghIpS5n4PIEbZndg2fBhbh8JypyTHjKy6V5xdDobo6kpmsTfh++LkiY+lnuJe9PGDq/WJO7uIue49mARhTJpxxYDu9IJFb/9SNnI67/aLDIN4gQWSsYD9h4Tn7DHg+jjnb7R5o+vMTUgkF//FSb0g0xCVXbTJVU5TWjF2ha08LiRBnnnizTnhMGQaajMbryeGYhxW1Nacll/XQOYeQUyDbWboW2Fv0klE78row92oXlzya7V3wSZiKqcpkuZYD1WqG1o/iFjYwbyZJ7LTAPZTe5iYuti5eZmtPiiAd9CpgLj42dCDU3kNL4SbEK8JUITy9BH+h3wN/rZ1EBu45npNuC6JVJQVwfCZgZqt0HXdBtgnPtAbTM9A7VmBtihywQDzutCnfdpA/Id0Z77dIRYB+IbYn9jZyYYOOQ62nTvDmQ32WZhjV6VdgM3RQpBDyjwTiPxRdktaq5Zw38ANiHcEr7eKsVbws/Efwdymy6uS/z32zrRpSvmUk5VqMOrTIIkwXVz6EwzA2j0OdBD7dvQpiKnSfme4jdsGkCnq0tj4mP0KVshSRBuibxlauDm6KlQFzDja7cLL81pRm9dS5jovenzHAYJBkZjhpUZmHVT2QCDB7pGC5n4v/1t6HGrRH3xjF53MXnFMxwSBOd1tDkO51cW8v+Z6b+U/o19f5aXL9wu1sjEHw7f0kFQT1x3HW2I0VGZQAv5vwDMQNSsQ5hAi9SIT3HFX3mtteuW8GqL6zMk317YDqyAU92vWTfhriGq52HyyhGdwQawg4v55y/80XXHHxZvQPhGsIpJr3iGoLCIdRNIrxLF9087fMrssS8e3UonKw15rzLKoXouwiXw5fbf4185js68931j8TeH/pp1V20rsAN8kWPMhevT4XVXI3/Fm/EhGnsPP/4eWVrXz/NqFp326CusyvrZvzUyH+IB7vw7TMQmlFOevYkKtwf32PvhOyBuUGiAnXg8lSYmvnwGdd397XYDK9mWAkT9TKie21NpwuE9tHr6g9nLyBO0CSQKmNOjTAY7YSSqcicbekg02OFiKzZpwr3uv3Elz4dkAyOlOFT31wmLjOouwarfMHL5Ia0hZcDZ4L3uubj3V+qsSKu34xNcEueR5Ye0g3SCHS5cufOIT7kV329Ccd+xBz68A1XsUuP7ELsLLH6xq61mHTvxJXdv2A9wEP8Dfp0Z4ksPIgkAAAAASUVORK5CYII=">Sign in with Google','','full google','googleIn');
- return `<section id="googlePanel" class="card col"><h3>Google sync</h3>
+ return `<section id="googlePanel" class="card col">
  ${googleEmail?`<b style="overflow-wrap:anywhere">${esc(googleEmail)}</b>
  ${syncInfo.enabled?`<p role="status">${esc(syncLabel())}</p>
  ${['permission','access'].includes(syncInfo.status)?btn('syncEnable','Reconnect Google','','primary full'):''}
@@ -90,25 +91,70 @@ function googlePanel(){
  `<p>${esc(syncCopy)}</p>${signIn}`}
  </section>`;
 }
+let section='';
+const sections={
+ appearances:['Appearances','studio'], preferences:['Preferences','settings'],
+ sync:['Sync and Backup','download'], about:['About KeepSake','book'],
+ skins:['UI skins','studio','appearances'], grounds:['Backgrounds','photo','appearances'],
+ icons:['App icons','core','appearances'],
+ google:['Google sync','book','sync'],
+ encrypted:['Encrypted sync','lock','sync']
+};
+function settingRows(keys){
+ return keys.map(key=>{
+   const [name,symbol]=sections[key];
+   return btn('section',`<span class="setting-icon">${icon(symbol,22)}</span><span class="grow">${name}</span>${icon('next',18)}`,'','quiet full left',key);
+ }).join('');
+}
 function settings(){
- return title('Settings')+`<div class="col">
- ${btn('go',icon('studio',29)+'<div class="grow"><h3>Studio</h3><small>Skins, app icons and backgrounds</small></div>'+icon('next'),'','card left full','studio')}
- <section class="card"><h3>My journal</h3>
- <label class="line"><div class="grow"><b>My day ends at</b><p>Before this time, writing counts for the previous date. Saved days stay put.</p></div>
- <input style="width:128px" id="cut" type="time" value="${cutoff()}"></label>
- <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>
- <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock when you return. Hides tasks on home screen widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
- ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
- </section>
- ${googlePanel()}
- <section class="card col"><h3>Encrypted backups</h3><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
+ if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section>`;
+ const [name,,parent='']=sections[section];
+ const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
+ if(['skins','icons','grounds'].includes(section))return top+gallery(section);
+ if(section==='google')return top+googlePanel();
+ if(section==='encrypted')return top+`<div class="col"><section class="card col"><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
  <span class="cap">On this device</span><div class="row">${btn('backup','Export','download','grow','export')+btn('backup','Restore','undo','grow','restore')}</div>
  <span class="cap">Google Drive · Optional</span><p>${googleEmail?'One encrypted snapshot in your private app folder.':'Choose an account before backing up or restoring.'}</p>
  ${btn('backup','Back up to Google Drive','lock','primary','drive')+btn('backup','Restore from Drive','undo','','drive-restore')}
- <small>These optional backups are separate from automatic sync. Restoring pauses sync.</small></section>
- <section class="card"><h3>About KeepSake</h3><p>2.3 · com.keepsake.journal.offline</p>
- ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
+ <small>These optional backups are separate from automatic sync. Restoring pauses sync.</small></section></div>`;
+ let list;
+ if(section==='appearances')list=settingRows(['skins','grounds','icons'])+`
+ <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
+ if(section==='preferences')list=btn('clock',`<span class="grow">My day ends at</span><span id="cut">${cutoff()}</span>${icon('next',18)}`,'','quiet full left')+`
+ <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
+ ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
+ if(section==='sync')list=settingRows(['google','encrypted']);
+ if(section==='about')list=`<small>KeepSake v3</small>
+ ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}`;
+ return top+`<section class="card settings-list">${list}</section>`;
 }
+actions.section=key=>{
+ section=key;
+ $('main').innerHTML=settings();
+ window.scrollTo(0,0);
+};
+actions.clock=()=>{
+ const parts=cutoff().split(':');
+ const unit=(label,n)=>`<div class="col">
+ ${ib('tick','plus','Increase '+label,n+':1','circle')}
+ <input inputmode="numeric" maxlength="2" id="time${n}" aria-label="${label}" value="${parts[n]}">
+ ${btn('tick','−','','circle',n+':-1',`aria-label="Decrease ${label}"`)}
+ </div>`;
+ modal('My day ends at',`<div class="clock-row">${unit('Hours',0)}<b>:</b>${unit('Minutes',1)}</div>
+ <p>Use 24-hour time. Writing before this time counts toward the previous day. Saved dates stay the same.</p>${btn('setTime','Save time','check','primary')}`);
+ $$('.clock-row input').forEach(el=>el.onfocus=()=>el.select());
+};
+actions.tick=value=>{
+ const [n,step]=value.split(':').map(Number),field=$('#time'+n),limit=n?60:24;
+ field.value=String(((Number(field.value)||0)+step+limit)%limit).padStart(2,'0');
+};
+actions.setTime=async()=>{
+ const values=$$('.clock-row input').map(field=>field.value);
+ if(values.some((v,i)=>!/^\d{1,2}$/.test(v)||+v>=(i?60:24)))return say('Choose a time between 00:00 and 23:59.');
+ pref.cut=+values[0]*60+Number(values[1]);
+ await savePrefs();chosenDay.home=chosenDay.todo='';
+ dismiss();if($('#cut'))$('#cut').textContent=cutoff();
+};
 document.addEventListener('change',async e=>{
  if(e.target.id==='appLock'){
     const field=e.target;field.disabled=true;
@@ -116,10 +162,7 @@ document.addEventListener('change',async e=>{
     catch(err){say(err.message)}
     finally{field.checked=lockEnabled;field.disabled=false;if($('#appLock'))$('#appLock').checked=lockEnabled}
  }
- if(e.target.id==='cut'&&e.target.value){
-    const [h,m]=e.target.value.split(':').map(Number);
-    pref.cut=h*60+m;await savePrefs();chosenDay.home=chosenDay.todo='';say('Day boundary saved.');
- }
+
  if(e.target.id==='lite'){pref.lite=e.target.checked;appearance();await savePrefs()}
 });
 function pinPrompt(move=false){
@@ -172,7 +215,7 @@ async function backup(which){
  };
 }
 async function restyle(){
- const y=window.scrollY;appearance();await savePrefs();header();nav();$('main').innerHTML=studio();window.scrollTo(0,y);
+ const y=window.scrollY;appearance();await savePrefs();if(route!=='settings')return;header();nav();$('main').innerHTML=settings();window.scrollTo(0,y);
 }
 Object.assign(actions,{
  donate:()=>api('donate'),google:op=>googleAccount(op),syncEnable,unlock:()=>pinPrompt(),backup,sound,
