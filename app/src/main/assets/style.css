@@ -197,3 +197,15 @@ input[type=checkbox]:active{transform:scale(.91)}
 .clock-row .col{align-items:center;gap:8px}
 .clock-row .col input{width:92px;font:700 36px DM;text-align:center;color:var(--ink);background:var(--bg)}
 .clock-row button{font-size:24px}
+
+.recent{justify-content:space-between;color:var(--ink);margin:15px 0 5px;padding:6px 1px}
+.recent svg{transition:transform .16s}
+.recent[aria-expanded=true] svg{transform:rotate(90deg)}
+.month-row,.streak{display:flex;align-items:center}
+.month-row h3{text-align:center;min-width:0;font-size:clamp(15px,4.4vw,19px)}
+.month-row .circle{width:36px}
+.month-row .circle:disabled{opacity:.26}
+.streak{font:700 13px var(--font);margin-left:auto;gap:4px;white-space:nowrap;background:var(--tint);border-radius:18px;padding:6px 9px}
+.streak svg{color:#cc4b17;fill:#ffac43}
+.actions-card{margin-top:14px}
+@media(max-width:365px){.month-row .circle{width:31px}.streak{font-size:12px;padding:5px 7px}}

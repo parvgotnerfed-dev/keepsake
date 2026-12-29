@@ -50,8 +50,15 @@ function journalHero(){
 }
 function home(){
  return dateStrip('home')+journalHero()+
- `${btn('milestone',icon('flag',22)+'<span class="grow">Add a milestone</span>'+icon('plus',19),'','card milestone full left')}`+chunk('Recent memories')+'<div class="col" id="feed"></div>';
+ `${btn('milestone',icon('flag',22)+'<span class="grow">Add a milestone</span>'+icon('plus',19),'','card milestone full left')}`+btn('recent','<h2>Recent memories</h2>'+icon('next',20),'','quiet full recent','','aria-controls="feed" aria-expanded="'+!pref.folded+'"')+
+ `<div class="col" id="feed" ${pref.folded?'hidden':''}></div>`;
 }
+actions.recent=async(_,button)=>{
+ pref.folded=!pref.folded;
+ $('#feed').hidden=pref.folded;
+ button.setAttribute('aria-expanded',String(!pref.folded));
+ await savePrefs();
+};
 function todoView(){
  return dateStrip('todo')+`<section class="card tasks">
  <form id="taskForm" class="row"><input id="newTask" class="grow" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Add a task…" aria-label="New task">

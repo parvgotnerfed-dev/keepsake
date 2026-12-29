@@ -1,6 +1,6 @@
 # KeepSake Privacy Policy
 
-Effective 29 December 2026 · Android package `com.keepsake.journal.offline`
+Effective 30 December 2026 · Android package `com.keepsake.journal.offline`
 
 KeepSake is an offline journal. You can write, use the vault, customize the app and view insights without an account. The developer does not operate a server that receives your journal. KeepSake has no advertising, analytics or tracking SDKs.
 
@@ -18,7 +18,7 @@ If you add a To-do widget, your launcher receives today’s task labels and comp
 
 ## Manual updates
 
-Check for updates contacts the public GitHub Releases API only when you tap it. The version comparison happens on your device. GitHub receives routine connection information such as your IP address. The request includes no journal content or account credentials. Opening the release in your browser is optional.
+Check for updates contacts the public GitHub Releases API only when you tap it. The version comparison happens on your device. GitHub receives routine connection information such as your IP address. The request includes no journal content or account credentials. If you request a download, KeepSake fetches the APK from GitHub into its private cache and checks its checksum, app identity and signing certificate. Android asks you to authorize installation. You can decline the update.
 
 ## Files and microphone
 

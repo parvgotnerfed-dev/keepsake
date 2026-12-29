@@ -16,8 +16,11 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='boot')r={...clock,prefs:testSettings,locked:!!window.locked};
  if(op==='setLock')r=window.locked=a.enabled;
  if(op==='donate')window.donation=true;
- if(op==='updates'){window.checks=(window.checks||0)+1;r={installed:'2.3',latest:window.latest||'v2.3'}}
- if(op==='release')window.releaseOpened=true;
+ if(op==='updates'){window.checks=(window.checks||0)+1;r=window.offline?{offline:true}:{installed:'4',latest:window.latest||'v4'}}
+ if(op==='downloadUpdate'){window.downloaded=true;r={allowed:false}}
+ if(op==='installPermission')window.allowed=true;
+ if(op==='installUpdate'){window.install=!!window.allowed;r={allowed:window.install}}
+
  if(op==='mood'){
    const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
    let m=item||(feelings[a.day]||={rate:0,tags:[]});
@@ -119,8 +122,10 @@ with sync_playwright() as pw:
         if key!='left':assert 'text-align: '+key in html,html
     pg.evaluate("$('#writing').replaceChildren();$('#writing').focus()")
     slash('quote');pg.keyboard.type('wow')
-    assert pg.inner_text('#writing')=='"wow"',pg.inner_html('#writing')
+    assert pg.locator('blockquote[data-quote]').inner_text().strip()=='wow',pg.inner_html('#writing')
+    snap('quote')
     pg.press('#writing','End');pg.press('#writing','Enter')
+    assert pg.evaluate("!getSelection().anchorNode.parentElement.closest('blockquote')")
     slash('divider')
     pg.keyboard.type('Above')
     assert pg.locator('#writing hr').count()
@@ -146,6 +151,7 @@ with sync_playwright() as pw:
     act('history',-1);act('history',1)
     act('save');act('journalSave');act('new')
     assert pg.input_value('[aria-label=Caption]')=='Caption test'
+    assert pg.locator('blockquote[data-quote]').inner_text().strip()=='wow'
     assert pg.locator('#writing hr').count()==1 and pg.locator('.media-card').count()==2
     assert pg.inner_html('#writing').index('folder')<pg.inner_html('#writing').index('Above')
     # Legacy attachments are loaded once without requiring a migration.
@@ -154,6 +160,8 @@ with sync_playwright() as pw:
     act('leave');pg.evaluate('store.length=0');act('stepDay',1)
     check()
     snap('home')
+    pg.tap('.recent h2');assert pg.locator('#feed').is_hidden()
+    pg.tap('.recent svg');assert pg.locator('#feed').is_visible()
     assert not pg.locator('aside,.week').count() and pg.locator('.ratings').count()==0
     act('stepDay',-1);assert pg.locator('.date-key').get_attribute('data-v')=='2026-12-27'
     act('stepDay',1);assert pg.locator('[aria-label="Next day"]').is_disabled()
@@ -244,23 +252,27 @@ with sync_playwright() as pw:
     act('go','stats');assert '50%' in pg.locator('#taskProgress').inner_text()
     act('month',-1);assert 'No tasks' in pg.locator('#taskProgress').inner_text()
     act('month',1);assert '50%' in pg.locator('#taskProgress').inner_text()
+    assert pg.locator('.month-row .streak').count() and 'Preview my Wrapped' in pg.inner_text('main')
+    assert 'Best streak' not in pg.inner_text('main')
     act('go','core');pg.wait_for_selector('.chapter')
     act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
     act('go','settings')
-    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Sync and Backup','About KeepSake']
+    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Sync and Backup','About KeepSake','Check for updates','Donate to KeepSake']
     snap('settingsRoot')
     assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
     act('section','preferences')
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
     pg.uncheck('#appLock');assert not pg.evaluate('window.locked')
+    act('section','')
     assert pg.evaluate('!window.checks')
-    act('section','');act('section','about');act('updates');assert 'up to date' in pg.inner_text('#overlay');act('dismiss')
-    pg.evaluate("window.latest='v2.10'");act('updates');assert 'Update available' in pg.inner_text('#overlay')
-    assert pg.evaluate('!window.releaseOpened');act('release');assert pg.evaluate('window.releaseOpened');act('dismiss')
+    act('updates');assert 'up to date' in pg.inner_text('#overlay');act('dismiss')
+    pg.evaluate("window.latest='v5'");act('updates');assert 'Update available' in pg.inner_text('#overlay')
+    assert pg.evaluate('!window.downloaded');act('downloadUpdate');assert pg.evaluate('window.downloaded && !window.install')
+    act('installPermission');act('installUpdate');assert pg.evaluate('window.install')
     pg.evaluate("window.latest='broken'");act('updates');assert 'Couldn’t check' in pg.inner_text('#overlay');act('dismiss')
     act('donate');assert pg.evaluate('window.donation')
-    act('section','');act('section','sync');act('section','google')
+    act('section','sync');act('section','google')
     pg.evaluate('window.failLogin=true');act('google','googleIn')
     assert '28444' in pg.locator('#overlay').inner_text()
     act('retryPicker')
@@ -318,8 +330,9 @@ with sync_playwright() as pw:
     act('go','settings');act('section','preferences');act('removePin');pg.fill('#pin','654321');act('verifyRemoval')
     assert pg.locator('#pin').count() and pg.evaluate('clock.pin')
     pg.fill('#pin','123456');act('verifyRemoval');assert not pg.evaluate('clock.pin')
-    act('section','about');act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
-    act('dismiss');act('section','');act('section','preferences');act('clock')
+    act('section','about');assert pg.locator('main .settings-list button').count()==1
+    act('section','');act('section','preferences');act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
+    act('dismiss');act('clock')
     pg.fill('#time0','05');pg.fill('#time1','00');act('setTime')
     assert pg.inner_text('#cut')=='05:00'
     pg.evaluate('goBack()');act('section','appearances');pg.check('#lite')

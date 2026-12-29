@@ -107,7 +107,7 @@ function settingRows(keys){
  }).join('');
 }
 function settings(){
- if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section>`;
+ if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section><section class="card settings-list actions-card">${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')}</section>`;
  const [name,,parent='']=sections[section];
  const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
  if(['skins','icons','grounds'].includes(section))return top+gallery(section);
@@ -122,10 +122,11 @@ function settings(){
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
  if(section==='preferences')list=btn('clock',`<span class="grow">My day ends at</span><span id="cut">${cutoff()}</span>${icon('next',18)}`,'','quiet full left')+`
  <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
- ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
+ ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
+ ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}`;
  if(section==='sync')list=settingRows(['google','encrypted']);
- if(section==='about')list=`<small>KeepSake v3</small>
- ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}`;
+ if(section==='about')list=`<small>KeepSake v4</small>
+ ${btn('legal','Font licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
 }
 actions.section=key=>{
@@ -242,20 +243,3 @@ window.songEnded=async name=>{
  if($('#volume'))sound();
 };
 
-actions.release=()=>api('release');
-actions.updates=async()=>{
- modal('Check for updates','<p id="checking" role="status">Checking GitHub…</p>');
- const prompt=$('#checking');
- let title,detail,link=true;
- try{
-   const {installed,latest}=await api('updates');
-   const status=compareVersions(installed,latest);
-   title=status<0?'Update available':status===0?'You’re up to date':'No newer release';
-   link=status<0;
-   detail='Installed '+installed+' · Latest '+latest.replace(/^v/,'');
- }catch(err){
-   title='Couldn’t check for updates';detail='Try again later or view the latest release on GitHub.';
- }
- if(!prompt.isConnected||document.hidden)return;
- modal(title,'<p>'+esc(detail)+'</p>'+(link?btn('release','View GitHub release','next','primary full'):'')+btn('dismiss','Close','','full'));
-};

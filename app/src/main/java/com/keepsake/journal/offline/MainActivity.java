@@ -30,6 +30,7 @@ public final class MainActivity extends ComponentActivity {
     final ExecutorService io=SyncManager.local;
     boolean editing,privateSession;
     WebView web;
+    final Updates updater=new Updates(this);
     Journal journal;
     Media media;
     final CancellationSignal accountSignal = new CancellationSignal();
@@ -169,20 +170,8 @@ public final class MainActivity extends ComponentActivity {
                     Object result=true;
                     switch(op){
                         case "setLock":runOnUiThread(()->changeLock(id,a.optBoolean("enabled")));return;
-                        case "updates":
-                            new Thread(()->{
-                                try{
-                                    String latest=Updates.latest();
-                                    reply(id,new JSONObject().put("installed",BuildConfig.VERSION_NAME).put("latest",latest),null);
-                                }catch(Exception e){reply(id,null,"Couldn’t reach GitHub. Try again later.");}
-                            },"KeepSake-update-check").start();return;
-                        case "release":runOnUiThread(()->{
-                            if(gated||away){reply(id,null,"Unlock KeepSake first.");return;}
-                            try{
-                                startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(Updates.RELEASES)));
-                                reply(id,true,null);
-                            }catch(ActivityNotFoundException e){reply(id,null,"No browser available.");}
-                        });return;
+                        case "updates":case "downloadUpdate":case "installPermission":case "installUpdate":
+                            updater.run(id,op,a.optString("latest"));return;
                         case "donate":runOnUiThread(()->donate(id));return;
                         case "syncState": result=SyncManager.state(MainActivity.this);break;
                         case "syncPoll": SyncManager.request(MainActivity.this,false);break;

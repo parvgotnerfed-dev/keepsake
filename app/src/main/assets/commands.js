@@ -6,7 +6,7 @@ const commands={
  subtitle:['Subtitle','#80653d','H₂','formatBlock','h2'],
  bullet:['Bulleted list','#476c89','M4 6h.2M4 12h.2M4 18h.2M9 6h11M9 12h11M9 18h11','insertUnorderedList'],
  number:['Numbered list','#476c89','M3 5l2-1v5m-2 5q3-3 3 0l-3 5h3M10 7h10M10 16h10','insertOrderedList'],
- quote:['Quote','#8a516a','“ ”'],
+ quote:['Block quote','#8a516a','“ ”'],
  file:['Add files','#396e72','clip'],
  divider:['Divider','#46674a','M3 12h18'],
  left:['Align text left','#845c3c','M4 5h16M4 12h8M4 19h14','justifyLeft'],
@@ -65,7 +65,7 @@ actions.command=key=>{
  range.deleteContents();range.collapse(true);
  // Chromium needs a line box to apply a paragraph style to a blank first line.
  const parent=range.startContainer.parentElement;
- if(commands[key][3]&&!parent.firstElementChild&&!parent.textContent)parent.append(document.createElement('br'));
+ if((commands[key][3]||key==='quote')&&!parent.firstElementChild&&!parent.textContent)parent.append(document.createElement('br'));
  selectRange(range);
  recentCommands=[key,...recentCommands.filter(k=>k!==key)].slice(0,3);
  const [,,,cmd,value]=commands[key];
@@ -73,8 +73,11 @@ actions.command=key=>{
  flushHistory();
  if(key==='file')return actions.attach();
  if(key==='quote'){
-   const pair=document.createTextNode('""');
-   range.insertNode(pair);range.setStart(pair,1);
+   document.execCommand('formatBlock',false,'blockquote');
+   const sel=getSelection(),el=sel.anchorNode;
+   const block=(el.nodeType===1?el:el.parentElement).closest('blockquote');
+   if(block)block.dataset.quote='true';
+   remember();logChange('format');requestAnimationFrame(revealCursor);return;
  }else{
    const line=document.createElement('hr');range.insertNode(line);
    if(!line.nextSibling?.textContent&&!line.nextElementSibling)line.after(document.createElement('br'));
@@ -114,3 +117,18 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('resize',placeMenu);
 $('main').addEventListener('scroll',placeMenu);
+
+// Enter continues in a normal paragraph. Shift+Enter keeps a multiline quote.
+$('#shell').addEventListener('beforeinput',e=>{
+ if(e.target.id!=='writing'||e.inputType!=='insertParagraph')return;
+ const sel=getSelection();if(!sel.rangeCount||!sel.isCollapsed)return;
+ const range=sel.getRangeAt(0),node=range.startContainer;
+ const quote=(node.nodeType===1?node:node.parentElement).closest('blockquote[data-quote]');
+ if(!quote)return;
+ e.preventDefault();flushHistory();
+ const tail=range.cloneRange();tail.setEnd(quote,quote.childNodes.length);
+ const next=document.createElement('div');next.append(tail.extractContents());
+ if(!next.textContent&&!next.querySelector('br,[data-attachment],[data-voice]'))next.append(document.createElement('br'));
+ quote.after(next);if(!quote.textContent&&!quote.querySelector('[data-attachment],[data-voice]'))quote.remove();
+ range.setStart(next,0);range.collapse(true);selectRange(range);logChange('type');
+});

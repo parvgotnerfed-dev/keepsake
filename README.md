@@ -1,6 +1,6 @@
 # KeepSake
 
-[Download KeepSake v3](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v3/KeepSake-3.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake v4](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4/KeepSake-4.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -8,14 +8,14 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake v3 (11) |
+| App / version | KeepSake v4 (12) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
 | Build tools | JDK 17, Android Build Tools 36.0.0, Android Gradle Plugin 8.13.2, Gradle 8.13 |
 | Support | parvsrivastava626@gmail.com |
 
-**Settings → About KeepSake → Check for updates** compares the installed version with the latest stable GitHub release only when tapped. You choose whether to open the release and download an APK.
+**Settings → Check for updates** in the GitHub APK checks for a newer release when tapped. Choose Download update to fetch and verify the APK. Allow installs from KeepSake in Android settings if prompted, return to KeepSake, tap Install update and confirm with Android. You can decline at any time.
 
 ## Home screen and app lock
 
@@ -27,7 +27,7 @@ The padlock at the top opens your vault. Quarterly Wrapped lives in Insights. **
 
 ## Moving your journal to another phone
 
-1. Install v3 over 2.0, 2.1, 2.2 or 2.3 on your original phone. In **Settings → Sync and Backup → Google sync**, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
+1. Install v4 over v3 or a compatible 2.x release on your original phone. In **Settings → Sync and Backup → Google sync**, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
 2. Wait for **Synced** and a time under Google sync. Keep the first device online until it finishes. Large photo and audio collections can take a while.
 3. On your other phone, sign in with the same Google account. The app downloads saved pages, moods, tasks, milestones, attachments, PIN-protected vault pages, wallpaper and journal preferences. Use your existing PIN in the vault. Launcher icons and unsaved drafts stay on their original phone.
 
@@ -39,12 +39,12 @@ Changes and deletions travel both ways. Different entries merge by ID. Simultane
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 3 uses the same signing certificate as 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4 uses the same signing certificate as v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake-3.apk**, then use **Settings → Sync and Backup → Encrypted sync → Restore** and select the file. Restore replaces everything currently in the journal.
-4. Verify your entries and open the vault with the original PIN. Version 3 reads both archive formats. Version 1.0 cannot read new exports with tasks.
+3. Uninstall the old test build, install **KeepSake-4.apk**, then use **Settings → Sync and Backup → Encrypted sync → Restore** and select the file. Restore replaces everything currently in the journal.
+4. Verify your entries and open the vault with the original PIN. Version 4 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
 
@@ -70,7 +70,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake-3.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake-4.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 7. Try the steps above with sample entries on two devices. Confirm the selected account, task completion, PIN unlock, attachment playback and deletion. Turn off connectivity, save a new page on each device, reconnect and check both appear.
 8. Test switching accounts and signing out. Confirm a different account cannot automatically receive a journal already linked to the first account. Check a separate manual export and restore.
@@ -95,9 +95,10 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 
 ## Using the journal
 
-- Type `/` on a new line or after a space to open writing commands. Choose lists, a quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
+- Tap **Recent memories** or its arrow to fold or expand your entries. Insights shows the active streak beside the month. Tap **Preview my Wrapped** for this quarter.
+- Type `/` on a new line or after a space to open writing commands. Choose lists, a block quote, a divider, headings, indentation, alignment or files. Keep typing to leave a literal slash. **Aa** opens the font and size menus.
 - Titles wrap to three visible lines with a 240-character limit. Photos and files appear at the cursor. Drag the handle above a card, or place the cursor first, tap the handle and choose **Move to cursor**. Choose **Write below** to resume writing under a card. Older attachments start below the original text.
-- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** contains legal documents, donations and the manual update check.
+- Open **Settings → Appearances** for UI skins, backgrounds, app icons and reduced motion. **Preferences** includes the 24-hour day boundary, app lock and removal of an empty vault’s PIN. **Sync and Backup → Encrypted sync** lets you export and restore a passphrase-protected snapshot manually. **About KeepSake** lists licenses. Privacy information is under Preferences. Donations and update checks are on the main Settings page.
 
 - **Journal** opens on the current logical date. Tap either arrow to move a day or tap the date to choose from a calendar. **Write My Day** opens the selected date, including any existing entry. Tap **Save** to choose an optional mood and tags. Tap a highlighted mood again to clear it. The first save fixes streak eligibility. At a 05:00 cutoff, 02:30 belongs to the previous date. The active streak can end yesterday while today is still open. Earlier backfills do not fill gaps or reset the active streak.
 - **Editor** opens straight to the page. Use the top buttons for undo, redo and Save. Tap **Aa** to set a font, size, text color, highlight or page background. Header, body and footer style the current paragraph. The plus button accepts photos, audio, PDFs and other files. Tap a caption or file title to edit it. Favorite photos are prioritized in Wrapped. Opening an original in another app grants read access to a temporary copy.

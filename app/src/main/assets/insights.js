@@ -3,13 +3,15 @@ let month='';
 const tiles=['#9bb6e3','#c0a6da','#f5cf76','#ff9c78','#f46a7c'];
 function statsView(){
  const day=month+'-01',d=dt(day),start=(d.getDay()+6)%7,count=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
- const entries=rows.filter(r=>r.day.startsWith(month)),days=daily(entries),written=daily(entries.filter(e=>!e.moodOnly)),s=streak(rows,stamp.today);
+ const entries=rows.filter(r=>r.day.startsWith(month)),days=daily(entries),s=streak(rows,stamp.today);
  const notes=insights(rows,stamp.today);
  const prev=quarter(stamp.today,-1);
  const ready=pref.seen!==prev.start&&rows.some(e=>e.day>=prev.start&&e.day<=prev.end);
- return title('Gentle insights',tag(s.active+' day streak','flame'))+
+ return title('Gentle insights')+
  `<div class="col"><div class="card col">
- <div class="spread">${ib('month','prev','Previous month',-1)}<h3>${fmt(day,{month:'long',year:'numeric'})}</h3>${month<stamp.today.slice(0,7)?ib('month','next','Next month',1):'<div style="width:42px"></div>'}</div>
+ <div class="month-row">${ib('month','prev','Previous month',-1)}<h3>${fmt(day,{month:'long',year:'numeric'})}</h3>
+ ${btn('month',icon('next'),'','txt circle',1,'aria-label="Next month" '+(month>=stamp.today.slice(0,7)?'disabled':''))}
+ <span class="streak" aria-label="${s.active} day streak">${icon('flame',21)}${s.active} ${s.active===1?'day':'days'}</span></div>
  <div class="mosaic">${[...'MTWTFSS'].map(n=>`<small>${n}</small>`).join('')}${'<span></span>'.repeat(start)}
  ${Array.from({length:count},(_,i)=>{
    const date=shift(day,i),e=days.find(v=>v.day===date);
@@ -17,11 +19,10 @@ function statsView(){
  }).join('')}</div>
  <div class="spread wrap">${moods.map((m,i)=>`<small><b style="color:${tiles[i]}">●</b> ${m}</small>`).join('')}</div></div>
  <div class="card" id="taskProgress" aria-live="polite"></div>
- <div class="grid">${[[written.length,'Days this month'],[entries.reduce((a,b)=>a+b.words,0),'Words this month'],[s.best,'Best streak'],[rows.filter(e=>e.chapter).length,'Milestones']].map(([n,t])=>`<div class="card"><h1>${n.toLocaleString()}</h1><small>${t}</small></div>`).join('')}</div>
  ${notes.length?`<div class="card col"><h3>Little patterns</h3>${notes.map(n=>`<div class="row">${icon('spark')}<p>${esc(n)}</p></div>`).join('')}</div>`:empty('Patterns take time','As you write, this is where your habits and happiest weekdays will appear.')}
  ${btn('go','Core Memories','core','full','core')}
  ${ready?btn('wrapped',prev.name+' Wrapped','spark','full',-1):''}
- ${btn('wrapped','Preview my quarter','spark','primary',0)}</div>`;
+ ${btn('wrapped','Preview my Wrapped','spark','primary',0)}</div>`;
 }
 function chapterCard(s){
  return btn('edit',`<div class="row">${icon('core')}<span class="cap">${fmt(s.day,{day:'numeric',month:'long',year:'numeric'})}</span></div>

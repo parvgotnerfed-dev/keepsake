@@ -29,6 +29,7 @@ function clean(html){
       const value=child.style[k];
       if(value&&/^[a-z0-9# ,.()%'"-]+$/i.test(value)&&!/(var|url|attr|calc)\(/i.test(value))node.style[k]=value;
    }
+   if(child.tagName==='BLOCKQUOTE'&&child.dataset.quote==='true')node.dataset.quote='true';
    const align=child.style.textAlign||child.getAttribute('align');
    if(['left','center','right'].includes(align))node.style.textAlign=align;
    if(child.tagName==='FONT'){
