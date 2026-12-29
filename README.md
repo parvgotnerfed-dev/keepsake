@@ -1,6 +1,6 @@
 # KeepSake
 
-[Download KeepSake 2.2](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v2.2/KeepSake-2.2.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake 2.3](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v2.3/KeepSake-2.3.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -8,12 +8,14 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake 2.2 (9) |
+| App / version | KeepSake 2.3 (10) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
 | Build tools | JDK 17, Android Build Tools 36.0.0, Android Gradle Plugin 8.13.2, Gradle 8.13 |
 | Support | parvsrivastava626@gmail.com |
+
+**Settings → Check for updates** compares the installed version with the latest stable GitHub release only when tapped. You choose whether to open the release and download an APK.
 
 ## Home screen and app lock
 
@@ -25,7 +27,7 @@ The padlock at the top opens your vault. Quarterly Wrapped lives in Insights. **
 
 ## Moving your journal to another phone
 
-1. Install 2.2 over 2.0 or 2.1 on your original phone. In Settings, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
+1. Install 2.3 over 2.0, 2.1 or 2.2 on your original phone. In Settings, choose **Sign in with Google** or **Turn on sync** if you were already signed in. Allow access to KeepSake’s private Drive folder if prompted.
 2. Wait for **Synced** and a time under Google sync. Keep the first device online until it finishes. Large photo and audio collections can take a while.
 3. On your other phone, sign in with the same Google account. The app downloads saved pages, moods, tasks, milestones, attachments, PIN-protected vault pages, wallpaper and journal preferences. Use your existing PIN in the vault. Launcher icons and unsaved drafts stay on their original phone.
 
@@ -37,12 +39,12 @@ Changes and deletions travel both ways. Different entries merge by ID. Simultane
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 2.2 uses the same signing certificate as 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 2.3 uses the same signing certificate as 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake 2.2.apk**, then use **Settings → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
-4. Verify your entries and open the vault with the original PIN. Version 2.2 reads both archive formats. Version 1.0 cannot read new exports with tasks.
+3. Uninstall the old test build, install **KeepSake 2.3.apk**, then use **Settings → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+4. Verify your entries and open the vault with the original PIN. Version 2.3 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
 
@@ -68,7 +70,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake 2.2.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake 2.3.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 7. Try the steps above with sample entries on two devices. Confirm the selected account, task completion, PIN unlock, attachment playback and deletion. Turn off connectivity, save a new page on each device, reconnect and check both appear.
 8. Test switching accounts and signing out. Confirm a different account cannot automatically receive a journal already linked to the first account. Check a separate manual export and restore.

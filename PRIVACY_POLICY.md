@@ -16,6 +16,10 @@ App lock uses Android’s authentication prompt. KeepSake receives the authentic
 
 If you add a To-do widget, your launcher receives today’s task labels and completion status unless app lock is enabled. Enabling app lock hides the list and requires authentication for widget actions. The writing panels save ordinary pages. Use the full editor for PIN-protected pages. The donation button opens GitHub in an external app.
 
+## Manual updates
+
+Check for updates contacts the public GitHub Releases API only when you tap it. The version comparison happens on your device. GitHub receives routine connection information such as your IP address. The request includes no journal content or account credentials. Opening the release in your browser is optional.
+
 ## Files and microphone
 
 The Android picker gives KeepSake access to files you select. KeepSake requests microphone permission when you choose to record a voice note. KeepSake samples audio levels during recording to draw the waveform stored with your entry. Denying that permission leaves other journal features available. You can change microphone access in Android settings.

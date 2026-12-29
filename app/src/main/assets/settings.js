@@ -106,8 +106,8 @@ function settings(){
  <span class="cap">Google Drive · Optional</span><p>${googleEmail?'One encrypted snapshot in your private app folder.':'Choose an account before backing up or restoring.'}</p>
  ${btn('backup','Back up to Google Drive','lock','primary','drive')+btn('backup','Restore from Drive','undo','','drive-restore')}
  <small>These optional backups are separate from automatic sync. Restoring pauses sync.</small></section>
- <section class="card"><h3>About KeepSake</h3><p>2.2 · com.keepsake.journal.offline</p>
- ${btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
+ <section class="card"><h3>About KeepSake</h3><p>2.3 · com.keepsake.journal.offline</p>
+ ${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
 }
 document.addEventListener('change',async e=>{
  if(e.target.id==='appLock'){
@@ -197,4 +197,22 @@ window.songEnded=async name=>{
  pref.sound=next;
  await syncAudio();
  if($('#volume'))sound();
+};
+
+actions.release=()=>api('release');
+actions.updates=async()=>{
+ modal('Check for updates','<p id="checking" role="status">Checking GitHub…</p>');
+ const prompt=$('#checking');
+ let title,detail,link=true;
+ try{
+   const {installed,latest}=await api('updates');
+   const status=compareVersions(installed,latest);
+   title=status<0?'Update available':status===0?'You’re up to date':'No newer release';
+   link=status<0;
+   detail='Installed '+installed+' · Latest '+latest.replace(/^v/,'');
+ }catch(err){
+   title='Couldn’t check for updates';detail='Try again later or view the latest release on GitHub.';
+ }
+ if(!prompt.isConnected||document.hidden)return;
+ modal(title,'<p>'+esc(detail)+'</p>'+(link?btn('release','View GitHub release','next','primary full'):'')+btn('dismiss','Close','','full'));
 };

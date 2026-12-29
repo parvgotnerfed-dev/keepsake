@@ -16,6 +16,8 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='boot')r={...clock,prefs:testSettings,locked:!!window.locked};
  if(op==='setLock')r=window.locked=a.enabled;
  if(op==='donate')window.donation=true;
+ if(op==='updates'){window.checks=(window.checks||0)+1;r={installed:'2.3',latest:window.latest||'v2.3'}}
+ if(op==='release')window.releaseOpened=true;
  if(op==='mood'){
    const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
    let m=item||(feelings[a.day]||={rate:0,tags:[]});
@@ -181,6 +183,11 @@ with sync_playwright() as pw:
     assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
     pg.uncheck('#appLock');assert not pg.evaluate('window.locked')
+    assert pg.evaluate('!window.checks')
+    act('updates');assert 'up to date' in pg.inner_text('#overlay');act('dismiss')
+    pg.evaluate("window.latest='v2.10'");act('updates');assert 'Update available' in pg.inner_text('#overlay')
+    assert pg.evaluate('!window.releaseOpened');act('release');assert pg.evaluate('window.releaseOpened');act('dismiss')
+    pg.evaluate("window.latest='broken'");act('updates');assert 'Couldn’t check' in pg.inner_text('#overlay');act('dismiss')
     act('donate');assert pg.evaluate('window.donation')
     pg.evaluate('window.failLogin=true');act('google','googleIn')
     assert '28444' in pg.locator('#overlay').inner_text()
