@@ -1,0 +1,62 @@
+name: Publish KeepSake v4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '0f1ef62b6eb3ebce634ea4ee0d6d9992d9e9ea80'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 0f1ef62b6eb3ebce634ea4ee0d6d9992d9e9ea80
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.apk
+          gh api "repos/$GH_REPO/git/blobs/700ad6e8dc7944b8783702ac95d4b4e41ad6a6e0" --jq .content | base64 -d > "$apk"
+          echo "7d55f4d8b90a5822d5f79cff594a860a1976fe300aa03b1c390908280d44f1fd  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='12' versionName='4'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          cat > notes <<'NOTES'
+          - For future releases, tap Settings → Check for updates, choose Download update, then approve installation in Android. There are no automatic checks or forced updates.
+          - Tap Recent memories or its arrow to collapse and expand your entries.
+          - Use / → Block quote for a shaded quote with a vertical bar. Press Enter to continue in regular text.
+          - Insights shows a flame and current streak next to the month. Open Preview my Wrapped for the quarterly recap.
+          - Donations and update checks are in Settings. About lists licenses. Privacy information is in Preferences.
+          
+          Install over v3. The new in-app updater is available for subsequent releases.
+          
+          SHA-256 7d55f4d8b90a5822d5f79cff594a860a1976fe300aa03b1c390908280d44f1fd
+          NOTES
+          gh release create v4 "$apk" --target 0f1ef62b6eb3ebce634ea4ee0d6d9992d9e9ea80 --title "KeepSake v4" --notes-file notes --latest
