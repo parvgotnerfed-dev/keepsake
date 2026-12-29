@@ -42,7 +42,7 @@ window.syncUpdate=async changed=>{
  Object.assign(pref,data.prefs);stamp=data;appearance();
  if(route==='editor'||privateMode||!$('#overlay').hidden)return;
  const y=scrollY;
- if(route==='home'){header();await loadMood();if(route==='home')await feed()}
+ if(route==='home'){header();if(route==='home')await feed()}
  else if(route==='todo')await loadTasks();
  else if(route==='search')await feed();
  else if(['core','settings','stats','studio'].includes(route))await go(route);
@@ -97,7 +97,8 @@ function settings(){
  <label class="line"><div class="grow"><b>My day ends at</b><p>Before this time, writing counts for the previous date. Saved days stay put.</p></div>
  <input style="width:128px" id="cut" type="time" value="${cutoff()}"></label>
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>
- ${btn('unlock','Private vault','lock','quiet full left')+(stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):'')+btn('wrapped','Preview Quarterly Wrapped','spark','quiet full left',0)}
+ <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock when you return. Hides tasks on home screen widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
+ ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
  </section>
  ${googlePanel()}
  <section class="card col"><h3>Encrypted backups</h3><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
@@ -105,10 +106,16 @@ function settings(){
  <span class="cap">Google Drive · Optional</span><p>${googleEmail?'One encrypted snapshot in your private app folder.':'Choose an account before backing up or restoring.'}</p>
  ${btn('backup','Back up to Google Drive','lock','primary','drive')+btn('backup','Restore from Drive','undo','','drive-restore')}
  <small>These optional backups are separate from automatic sync. Restoring pauses sync.</small></section>
- <section class="card"><h3>About KeepSake</h3><p>2.1 · com.keepsake.journal.offline</p>
- ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
+ <section class="card"><h3>About KeepSake</h3><p>2.2 · com.keepsake.journal.offline</p>
+ ${btn('donate','Donate to KeepSake','heart','quiet full left')+btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')+btn('legal','Font licenses','book','quiet full left','licenses')}</section></div>`;
 }
 document.addEventListener('change',async e=>{
+ if(e.target.id==='appLock'){
+    const field=e.target;field.disabled=true;
+    try{lockEnabled=await api('setLock',{enabled:field.checked});say(lockEnabled?'App lock is on':'App lock is off')}
+    catch(err){say(err.message)}
+    finally{field.checked=lockEnabled;field.disabled=false;if($('#appLock'))$('#appLock').checked=lockEnabled}
+ }
  if(e.target.id==='cut'&&e.target.value){
     const [h,m]=e.target.value.split(':').map(Number);
     pref.cut=h*60+m;await savePrefs();chosenDay.home=chosenDay.todo='';say('Day boundary saved.');
@@ -117,7 +124,7 @@ document.addEventListener('change',async e=>{
 });
 function pinPrompt(move=false){
  const create=!stamp.pin;
- modal(move?(create?'Set your private PIN':'Save privately'):(create?'Create your vault':'Unlock your vault'),`<div class="row">${icon('lock',38)}<p>${create?'Choose 6–16 digits. This PIN cannot be reset. Keep it somewhere safe.':(move?'Enter your vault PIN. This memory will only appear inside your vault.':'Only private pages appear here.')}</p></div>
+ modal(move?(create?'Set your private PIN':'Save privately'):(create?'Create your vault':'Unlock your vault'),`<div class="row">${icon('lock',38)}<p>${create?'Choose 6–16 digits. Losing this PIN means losing your private pages. It can’t be reset.':(move?'Enter your vault PIN. This memory will only appear inside your vault.':'Only private pages appear here.')}</p></div>
  <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Private PIN">
  ${create?'<input id="again" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="Repeat PIN">':''}
  ${btn('verify',move?'Save privately':create?'Create vault':'Unlock','lock','primary')}`);
@@ -132,7 +139,8 @@ function pinPrompt(move=false){
       delete $('#overlay').dataset.busy;dismiss();
       if(move){try{await save(true)}finally{if(route==='editor')await api('lock')}}
       else{privateMode=true;await go('vault')}
-    }finally{delete $('#overlay').dataset.busy;b.textContent=move?'Save privately':create?'Create vault':'Unlock'}
+    }catch(err){if($('#pin')){$('#pin').value='';$('#pin').focus()}throw err}
+    finally{delete $('#overlay').dataset.busy;b.textContent=move?'Save privately':create?'Create vault':'Unlock'}
  };
 }
 async function backup(which){
@@ -167,7 +175,7 @@ async function restyle(){
  const y=window.scrollY;appearance();await savePrefs();header();nav();$('main').innerHTML=studio();window.scrollTo(0,y);
 }
 Object.assign(actions,{
- google:op=>googleAccount(op),syncEnable,unlock:()=>pinPrompt(),backup,sound,
+ donate:()=>api('donate'),google:op=>googleAccount(op),syncEnable,unlock:()=>pinPrompt(),backup,sound,
  skin:async i=>{pref.skin=+i;pref.bg=-1;await restyle();say(skins[i][0])},
  ground:async i=>{pref.bg=+i;await restyle();say(grounds[i])},
  wall:async()=>{const r=await api('pick',{purpose:'wall'});pref.wall=r.wall;pref.bg=13;await restyle()},

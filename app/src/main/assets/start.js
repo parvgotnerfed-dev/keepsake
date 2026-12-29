@@ -1,7 +1,8 @@
 'use strict';
+let lockEnabled=false;
 async function boot(){
  const data=await api('boot');
- Object.assign(pref,data.prefs);
+ Object.assign(pref,data.prefs);lockEnabled=!!data.locked;
  syncInfo=data.sync||{};googleEmail=data.googleEmail||'';stamp=data;launcher=data.launcher||0;chosenDay.home=chosenDay.todo='';draftTasks={};appearance();await go('home');
 }
 boot().catch(e=>say(e.message));

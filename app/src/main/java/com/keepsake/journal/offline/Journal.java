@@ -18,10 +18,11 @@ final class Journal implements Closeable {
     final Map<String,JSONObject> grants=new ConcurrentHashMap<>();
     private byte[] vault;
     private final SharedPreferences throttle;
+    private final ContentResolver resolver;
 
     Journal(Context c) throws Exception {this(c,true);}
     Journal(Context c,boolean tidy) throws Exception {
-        root=c.getFilesDir();
+        root=c.getFilesDir();resolver=c.getContentResolver();
         throttle=c.getSharedPreferences("attempts",0);
         db=c.openOrCreateDatabase("journal",0,null);
         try(Cursor r=db.rawQuery("PRAGMA secure_delete=ON",null)){r.moveToFirst();}
@@ -86,7 +87,11 @@ final class Journal implements Closeable {
     }
     void unlock(String pin)throws Exception {
         long now=System.currentTimeMillis();
-        if(throttle.getLong("until",0)>now)throw new IOException("Wait a minute before trying again.");
+        int boot=android.provider.Settings.Global.getInt(resolver,android.provider.Settings.Global.BOOT_COUNT,-1);
+        long remaining=PinDelay.remaining(throttle.getLong("until",0)-now,
+                throttle.getLong("elapsed",0)-android.os.SystemClock.elapsedRealtime(),
+                boot>=0&&boot==throttle.getInt("boot",-1));
+        if(remaining>0)throw new IOException(PinDelay.message(remaining));
         if(!pin.matches("[0-9]{6,16}"))throw new IOException("Use 6 to 16 digits.");
         boolean create=get("salt").isEmpty();
         byte[] salt=create?Seal.random(16):bytes(get("salt"));
@@ -103,11 +108,15 @@ final class Journal implements Closeable {
             catch(IOException ex){
                 Arrays.fill(key,(byte)0);
                 int n=throttle.getInt("wrong",0)+1;
-                throttle.edit().putInt("wrong",n).putLong("until",n%5==0?now+60000:0).commit();
+                long delay=PinDelay.millis(n);
+                throttle.edit().putInt("wrong",n).putInt("boot",boot)
+                        .putLong("elapsed",android.os.SystemClock.elapsedRealtime()+delay)
+                        .putLong("until",System.currentTimeMillis()+delay).commit();
+                if(delay>0)throw new IOException(PinDelay.message(delay));
                 throw new IOException("That PIN didn’t match.");
             }
         }
-        throttle.edit().clear().apply();
+        throttle.edit().clear().commit();
         if(vault!=null)Arrays.fill(vault,(byte)0);
         vault=key;
     }
@@ -236,7 +245,8 @@ final class Journal implements Closeable {
         String id=p.optString("id");
         JSONObject old=id.isEmpty()?null:open(checked(id),fromPrivate);
         if(old==null)id=uuid();
-        if(old==null&&!p.optBoolean("milestone")&&!fromPrivate){
+        boolean chosen=p.optBoolean("moodChosen");p.remove("moodChosen");
+        if(!chosen&&old==null&&!p.optBoolean("milestone")&&!fromPrivate){
             try(Cursor c=db.rawQuery("SELECT body FROM pages WHERE hidden=0 AND day=? AND core=-1",new String[]{day.toString()})){
                 if(c.moveToFirst()){
                     JSONObject m=decode(c.getBlob(0),false);

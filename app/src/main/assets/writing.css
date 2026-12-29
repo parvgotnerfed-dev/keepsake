@@ -89,3 +89,11 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 }
 @media(max-height:350px){.editor.tools-open .floating{display:none}#formatPanel{max-height:calc(100vh - 83px)}}
 
+
+/* Matching folios for ordinary entries and milestones. */
+.folio{display:flex;align-items:center;gap:8px;margin:17px 0 2px;color:var(--sheet-text,var(--accent));font:600 13px/1.4 var(--font)}
+.folio i{flex:1;height:1px;background:currentColor;opacity:.26}
+.folio time{font-weight:500;font-size:12px}
+#writing:empty:before{content:attr(data-prompt);color:inherit;opacity:.5;pointer-events:none;font-style:italic}
+#shell .milestone{margin-top:14px}
+#overlay .save-options .feeling{margin:0}

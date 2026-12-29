@@ -8,7 +8,13 @@ KeepSake is an offline journal. You can write, use the vault, customize the app 
 
 KeepSake stores the pages you save, their dates and times, ratings, tags, milestone details, to-dos and completion status, preferences and selected attachments in app-private storage. It also keeps thumbnail copies and a resized version of a custom wallpaper. Your launcher icon choice stays on this device. The app calculates task completion, streaks, mood patterns and Quarterly Wrapped on your device.
 
-Ordinary page text, tasks and search information are stored in the local database. A private PIN protects vault content with encryption. Vault pages are omitted from the regular journal, search, statistics, timeline and Wrapped. The vault does not lock the rest of the app. Attachment files are encrypted with keys held in their associated entries. For ordinary entries those keys reside in the local database. Use a device screen lock to protect your other pages. A mood or tag you add on Journal is saved immediately outside the vault. When you move the associated daily entry into the vault, its mood and tags move with it. Returning a page to Journal requires re-entering your PIN. Removing the vault PIN also requires that PIN and an empty vault.
+Ordinary page text, tasks and search information are stored in the local database. A private PIN protects vault content with encryption. Vault pages are omitted from the regular journal, search, statistics, timeline and Wrapped. The vault does not lock the rest of the app. Attachment files are encrypted with keys held in their associated entries. For ordinary entries those keys reside in the local database. Use a device screen lock to protect your other pages. Optional moods and tags are saved with your entry when you confirm Save. When you move the associated daily entry into the vault, its mood and tags move with it. Returning a page to Journal requires re-entering your PIN. Removing the vault PIN also requires that PIN and an empty vault.
+
+## App lock and home screen
+
+App lock uses Android’s authentication prompt. KeepSake receives the authentication result and never receives your fingerprint, face data or device credential. The lock setting and vault PIN attempt delays stay on your device. App lock controls access to the interface. It does not change how ordinary pages are stored or stop background sync.
+
+If you add a To-do widget, your launcher receives today’s task labels and completion status unless app lock is enabled. Enabling app lock hides the list and requires authentication for widget actions. The writing panels save ordinary pages. Use the full editor for PIN-protected pages. The donation button opens GitHub in an external app.
 
 ## Files and microphone
 

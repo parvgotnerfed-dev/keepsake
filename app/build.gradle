@@ -15,8 +15,8 @@ android {
         applicationId 'com.keepsake.journal.offline'
         minSdk 26
         targetSdk 36
-        versionCode 8
-        versionName '2.1'
+        versionCode 9
+        versionName '2.2'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -32,4 +32,11 @@ dependencies {
     implementation 'androidx.activity:activity:1.9.3'
     implementation 'androidx.core:core:1.15.0'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// Optional Android framework tests run separately from the offline JVM suite.
+if (providers.gradleProperty("androidScreens").isPresent()) {
+    android.sourceSets.test.java.srcDir 'src/screens/java'
+    android.testOptions.unitTests.includeAndroidResources = true
+    dependencies { testImplementation 'org.robolectric:robolectric:4.15.1' }
 }

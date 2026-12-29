@@ -35,15 +35,23 @@ async function edit(id,day=stamp.today,milestone=false){
  const token=++editorId,hidden=privateMode;
  if(route!=='editor')origin=route;
  await api('editing',{on:true});
- const data=id?await api('open',{id,hidden}).catch(e=>{api('editing',{on:false});throw e}):{day,rate:0,title:'',html:'',media:[],tags:[],chapter:'',milestone,sound:playing?pref.sound:'silent',skin:pref.skin};
+ let data;
+ try{
+ data=id?await api('open',{id,hidden}):{day,rate:0,title:'',html:'',media:[],tags:[],chapter:'',milestone,sound:playing?pref.sound:'silent',skin:pref.skin};
+ if(!id&&!hidden&&!milestone){
+   const old=await api('mood',{day});data.rate=old.rate||0;data.tags=old.tags||[];
+ }
+ }catch(err){await api('editing',{on:false});throw err}
  if(hidden!==privateMode||token!==editorId)return;
  clearTimeout(timer);$('#note').hidden=true;
  page=data;route='editor';dirty=false;recording=false;savedRange=null;
  document.body.classList.add('editor');
  $('header').innerHTML=topTools();
  $('main').innerHTML=`<div class="manuscript">
+ <div class="folio">${icon(page.milestone?'flag':'pen',18)}
+ <b>${page.milestone?'Milestone':'My day'}</b><i></i><time>${fmt(page.day,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time></div>
  <input id="pageTitle" placeholder="${page.milestone?'Milestone title':'Title'}" maxlength="240" value="${esc(page.title)}" aria-label="Page title" autocomplete="off" enterkeyhint="next">
- <div id="writing" role="textbox" aria-label="Note" aria-multiline="true" contenteditable="true" spellcheck="true"></div>
+ <div id="writing" data-prompt="${page.milestone?'What made this moment special?':'A thought, a feeling, a little detail…'}" role="textbox" aria-label="Note" aria-multiline="true" contenteditable="true" spellcheck="true"></div>
  <div id="attachments" class="media col">${attachments()}</div></div>${floatingTools()}`;
  const body=$('#writing');
  body.innerHTML=clean(page.html);
@@ -63,7 +71,7 @@ async function edit(id,day=stamp.today,milestone=false){
  };
  body.oncompositionend=()=>logChange('type');
  $('main').scrollTop=0;window.scrollTo(0,0);
- logChange('open');body.focus({preventScroll:true});
+ logChange('open');(page.milestone&&!page.title?$('#pageTitle'):body).focus({preventScroll:true});
 }
 function collect(){
  page.title=$('#pageTitle').value.trim();
@@ -77,16 +85,35 @@ function askSave(){
  if(saving)return;
  if(recording)return say('Finish your voice note first.');
  closeFormat();
- const valid=collect();
+ collect();
  $('#writing').blur();$('#pageTitle').blur();
  if(page.milestone&&!page.title){$('#pageTitle').focus();return say('Give your milestone a title.')}
- if(!valid)return say('Add a title, a few words or a keepsake.');
- const privatePage=privateMode,what=page.milestone?'milestone':'entry';
- modal('Keep this '+what+' private?',`<div class="save-options col">
+
+ const privatePage=privateMode;
+ modal(page.milestone?'Save milestone':'Save my day',`<div class="save-options col">
+ ${page.milestone?'':`<section class="feeling"><div class="spread"><h3>How was your day?</h3><small>Optional</small></div>
+ <div id="dayMood">${rateBar(page.rate)}</div>
+ <input id="tags" maxlength="240" aria-label="Mood tags" placeholder="Tags, separated by commas" value="${esc(page.tags.join(', '))}"></section>`}
  ${privatePage?
     btn('keepPrivate','Keep in vault','lock','primary full')+btn('unseal','Remove PIN and move to Journal','unlock','full'):
     btn('journalSave','Save to Journal','book','primary full')+btn('secureSave','Protect with PIN','lock','full')}
  </div>`);
+}
+actions.rate=v=>{
+ page.rate=+v===page.rate?0:+v;dirty=true;
+ $('#dayMood').innerHTML=rateBar(page.rate);
+};
+document.addEventListener('input',e=>{
+ if(e.target.id==='tags'&&page){page.tags=readTags();dirty=true}
+});
+function readTags(){return [...new Set($('#tags').value.split(',').map(t=>t.trim()).filter(Boolean))]}
+function finishDay(secure){
+ if($('#tags')){
+   page.tags=readTags();
+   page.moodChosen=true;
+ }
+ if(!collect())return say('Add a mood, a few words or a keepsake.');
+ return secure?pinPrompt(true):save(privateMode);
 }
 async function save(hidden=privateMode,pin=''){
  if(saving||!page)return;
@@ -120,8 +147,8 @@ function pinRemoval(vault){
 }
 Object.assign(actions,{
  save:askSave,leave:leaveEditor,
- journalSave:()=>save(false),secureSave:()=>pinPrompt(true),keepPrivate:()=>save(true),
- unseal:()=>pinRemoval(false),removePin:()=>pinRemoval(true),
+ journalSave:()=>finishDay(false),secureSave:()=>finishDay(true),keepPrivate:()=>finishDay(false),
+ unseal:()=>{if($('#tags'))page.tags=readTags();pinRemoval(false)},removePin:()=>pinRemoval(true),
  verifyRemoval:async(mode,b)=>{
    const pin=$('#pin').value;
    if(!/^\d{6,16}$/.test(pin))return say('Enter the current PIN.');

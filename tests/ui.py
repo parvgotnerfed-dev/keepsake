@@ -13,7 +13,9 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='googleOut')r={email:''};
  if(op==='syncEnable'){window.syncAccount=a.account;r={enabled:true,email:a.account,status:'running'};}
  if(op==='syncState')r={enabled:true,email:window.syncAccount,status:'ok',last:Date.now()};
- if(op==='boot')r={...clock,prefs:testSettings};
+ if(op==='boot')r={...clock,prefs:testSettings,locked:!!window.locked};
+ if(op==='setLock')r=window.locked=a.enabled;
+ if(op==='donate')window.donation=true;
  if(op==='mood'){
    const item=store.find(x=>!x.hidden&&!x.milestone&&x.day===a.day);
    let m=item||(feelings[a.day]||={rate:0,tags:[]});
@@ -41,7 +43,7 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='save'){
    if(a.fromPrivate&&!a.hidden&&a.pin!=='123456'){queueMicrotask(()=>receive(id,'Incorrect PIN'));return}
    let p=a.page;
-   if(!p.id&&!p.milestone&&!a.fromPrivate){Object.assign(p,feelings[p.day]);delete feelings[p.day]}
+   if(!p.id&&!p.milestone&&!a.fromPrivate){if(!p.moodChosen)Object.assign(p,feelings[p.day]);delete feelings[p.day]}
     const k=store.findIndex(x=>x.id===p.id); if(k>=0)store.splice(k,1);p.id=p.id||String(id);p.earned=clock.today===p.day;p.hidden=a.hidden;p.words=p.plain.length?p.plain.split(' ').length:0;p.excerpt=p.plain;store.unshift(p);r=p}
  if(op==='unlock')clock.pin=true;
  if(op==='removePin'){
@@ -82,7 +84,7 @@ with sync_playwright() as pw:
  try:
     pg.wait_for_selector('.hero')
     snap('home')
-    assert not pg.locator('aside,.week').count() and pg.locator('.ratings').count()==1
+    assert not pg.locator('aside,.week').count() and pg.locator('.ratings').count()==0
     act('stepDay',-1);assert pg.locator('.date-key').get_attribute('data-v')=='2026-12-27'
     act('stepDay',1);assert pg.locator('[aria-label="Next day"]').is_disabled()
     act('calendar');act('browseMonth',-1);act('chooseDay','2026-11-21');act('new')
@@ -98,10 +100,6 @@ with sync_playwright() as pw:
         pg.evaluate("songEnded(pref.sound)")
         played.append(pg.evaluate("pref.sound"))
     assert len(set(played[:3]))==3 and all(a!=b for a,b in zip(played,played[1:])),played
-    act('rate',5);act('tags');pg.fill('#tags','peaceful, proud');act('applyTags')
-    assert pg.locator('[data-act=rate][aria-pressed=true]').get_attribute('data-v')=='5'
-    act('stepDay',-1);assert not pg.locator('.mood.selected').count()
-    act('stepDay',1);assert pg.locator('.mood.selected').count()==1
     act('new');pg.wait_for_selector('#writing')
     pg.fill('#pageTitle','A little joy');pg.fill('#writing','Flowers at the market')
     pg.evaluate("flushHistory()")
@@ -114,10 +112,12 @@ with sync_playwright() as pw:
     act('format','bold');act('ink','foreColor');act('swatch','#9d3b53')
     act('ink','hiliteColor');act('swatch','#ffed9e')
     act('ink','paper');act('swatch','#fff1e8')
-    act('styles');snap('edit');check();act('save');snap('privacy')
+    act('styles');snap('edit');check();act('save');act('rate',5);pg.fill('#tags','peaceful, proud');snap('privacy')
+    assert pg.locator('[data-act=rate][aria-pressed=true]').get_attribute('data-v')=='5'
     assert not pg.evaluate("store.length");act('journalSave')
     assert pg.locator('.memory').count()==1
     act('new')
+    assert pg.evaluate("page.rate===5 && page.tags.join(',')==='peaceful,proud'")
     assert 'bold' in pg.inner_html('#writing') or '<b>' in pg.inner_html('#writing')
     assert '157, 59, 83' in pg.inner_html('#writing'),pg.inner_html('#writing')
     assert '255, 237, 158' in pg.inner_html('#writing')
@@ -153,7 +153,7 @@ with sync_playwright() as pw:
     act('attach');act('pick','image');act('favorite');act('attach');act('pick','file')
     assert pg.locator('.polaroid,.folder,.voice').count()==3
     act('save');act('journalSave');snap('saved')
-    act('milestone');pg.fill('#pageTitle','New beginnings');pg.fill('#writing','My very first market stall')
+    act('milestone');snap('milestone');pg.fill('#pageTitle','New beginnings');pg.fill('#writing','My very first market stall')
     act('attach');act('pick','image');assert pg.evaluate('page.cover')
     act('save');act('journalSave')
     assert pg.locator('.memory').count()==2
@@ -177,7 +177,12 @@ with sync_playwright() as pw:
     act('go','core');pg.wait_for_selector('.chapter')
     act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
-    act('go','settings');pg.evaluate('window.failLogin=true');act('google','googleIn')
+    act('go','settings')
+    assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
+    pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
+    pg.uncheck('#appLock');assert not pg.evaluate('window.locked')
+    act('donate');assert pg.evaluate('window.donation')
+    pg.evaluate('window.failLogin=true');act('google','googleIn')
     assert '28444' in pg.locator('#overlay').inner_text()
     act('retryPicker')
     assert 'reader1@example.com' in pg.locator('main').inner_text()

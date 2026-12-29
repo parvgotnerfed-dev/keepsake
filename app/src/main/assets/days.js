@@ -20,7 +20,7 @@ function setDay(d){
  if(route==='home'&&d>stamp.today)return;
  chosenDay[route]=d===stamp.today?'':d;
  $('.date-strip').outerHTML=dateStrip(route);
- if(route==='home'){$('.hero').outerHTML=journalHero();return loadMood()}
+ if(route==='home'){$('.hero').outerHTML=journalHero();return}
  else return loadTasks();
 }
 function pickDate(month){
@@ -45,14 +45,12 @@ function pickDate(month){
 function journalHero(){
  const d=selected('home');
  const label=d===stamp.today?(stamp.late?tag('After midnight','moon'):''):tag('Past memory','calendar');
- return `<section class="hero card"><div>${label}<h1>How was<br>your day?</h1>
- ${btn('new','Write My Day','pen','primary')}</div>${art()}</section>`;
+ return `<section class="hero card"><div>${label}<h1>${d===stamp.today?'A page<br>for today':'A day to<br>remember'}</h1>
+ ${btn('new','Write my day','pen','primary')}</div>${art()}</section>`;
 }
 function home(){
  return dateStrip('home')+journalHero()+
- `<section class="card feeling"><div class="spread"><h3>How did it feel?</h3>${btn('tags','Tags','tag','quiet')}</div>
- <div id="dayMood"></div></section>
- ${btn('milestone',icon('flag',22)+'<span class="grow">Add a milestone</span>'+icon('plus',19),'','card milestone full left')}`+chunk('Recent memories')+'<div class="col" id="feed"></div>';
+ `${btn('milestone',icon('flag',22)+'<span class="grow">Add a milestone</span>'+icon('plus',19),'','card milestone full left')}`+chunk('Recent memories')+'<div class="col" id="feed"></div>';
 }
 function todoView(){
  return dateStrip('todo')+`<section class="card tasks">
@@ -114,32 +112,4 @@ Object.assign(actions,{
  removeTask:id=>loadTasks('remove',{id})
 });
 
-let selectedMood={rate:0,tags:[]}, moodRevision=0;
-async function loadMood(patch={}){
- const day=selected('home'),rev=++moodRevision,box=$('#dayMood');
- if(!box)return;
- if(!Object.keys(patch).length){
-    selectedMood={rate:0,tags:[]};box.replaceChildren();
-    box.setAttribute('aria-busy','true');
- }
- const result=await api('mood',{day,...patch});
- if(rev!==moodRevision||!box.isConnected||day!==selected('home'))return;
- selectedMood=result;box.removeAttribute('aria-busy');
- box.innerHTML=rateBar(result.rate)+(result.tags.length?'<div class="mood-tags row wrap">'+result.tags.map(t=>tag(t)).join('')+'</div>':'');
- const preview=$$('#feed .memory').find(b=>b.dataset.v===result.pageId);
- if(preview&&result.summary)preview.outerHTML=memory(result.summary);
-}
-Object.assign(actions,{
- rate:v=>loadMood({rate:+v===selectedMood.rate?0:+v}),
- tags:()=>{
-   if($('#dayMood').hasAttribute('aria-busy'))return;
-   modal('Mood tags',`<input id="tags" aria-label="Mood tags" maxlength="240" value="${esc(selectedMood.tags.join(', '))}" placeholder="Calm, grateful, tired…">
-   <small>Separate tags with commas.</small>${btn('applyTags','Done','check','primary')}`);
-   $('#tags').focus();
- },
- applyTags:async()=>{
-    const tags=[...new Set($('#tags').value.split(',').map(t=>t.trim()).filter(Boolean))];
-    await loadMood({tags});dismiss();
- },
- milestone:()=>edit('',selected('home'),true)
-});
+actions.milestone=()=>edit('',selected('home'),true);

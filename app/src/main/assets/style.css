@@ -179,3 +179,10 @@ body[data-s] .sample-screen:not([data-theme="3"]) .art{filter:none}
 
 
 #shell button.google{display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:none;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:24px;min-height:44px;font:500 15px sans-serif}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;display:grid;place-items:center;margin:3px;border:2px solid var(--accent);background:var(--tint);border-radius:clamp(4px,var(--radius),9px);cursor:pointer;transition:background .14s,transform .14s}
+input[type=checkbox]::after{content:"";width:11px;height:6px;border:solid var(--contrast);border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg) scale(0);transition:transform .15s}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]:checked::after{transform:translateY(-1px) rotate(-45deg) scale(1)}
+input[type=checkbox]:active{transform:scale(.91)}
+.save-options .feeling{padding:4px 0 8px}
+.save-options #tags{margin-top:10px}

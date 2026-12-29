@@ -1,0 +1,61 @@
+name: Verify and publish KeepSake 2.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-keepsake-builds.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    if: github.event.before == '7d238cfc1da5d58eec2eee2f1f9993466ddd6352'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android release lint and tests
+        run: |
+          set -euo pipefail
+          node tests/logic.test.js
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest --stacktrace || {
+            grep -h -A 12 '<failure' app/build/test-results/testDebugUnitTest/*.xml || true
+            exit 1
+          }
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify signed package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=KeepSake-2.2.apk
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GH_REPO/$GITHUB_SHA/downloads/$file" -o "$file"
+          echo "8ce4c5f10dbb14e3a62db55037eba8a897fb8c039074ce6539a0def35027b2d2  $file" | sha256sum --check
+          cat > notes.md <<'EOF'
+          **Home screen widgets, matching writing pages and app lock**
+
+          Install over KeepSake 2.1 or 2.0. Keep your current installation and take an encrypted backup before updating. This release is for the original Google sync edition.
+
+          - Complete or reopen a task directly on the To-do widget. Tap + to add one. Tap the counter for the next group.
+          - Write my day and Add a milestone use floating panels over your home screen. Quick saves create separate ordinary entries. Use the full editor for attachments and vault pages.
+          - Pick a mood and tags when saving your day. Find the vault in the top bar and Quarterly Wrapped in Insights.
+          - Turn on Lock KeepSake in Settings. Android 11+ offers strong biometrics or screen credentials. Older versions use screen credentials. Locked widgets hide task names and ask for authentication.
+          - After five wrong vault PINs, the first delay is one minute. Further mistakes double the wait up to 24 hours. Nothing is erased.
+
+          Tested with automated checks. Physical phone biometrics, launcher behavior and live two-device Google sync still need device verification.
+
+          SHA-256 `8ce4c5f10dbb14e3a62db55037eba8a897fb8c039074ce6539a0def35027b2d2`
+          EOF
+          gh release create v2.2 "$file#KeepSake 2.2.apk" --target "$GITHUB_SHA" --title "KeepSake 2.2" --notes-file notes.md --latest
+          gh release view v2.2 --json name,tagName,assets,url

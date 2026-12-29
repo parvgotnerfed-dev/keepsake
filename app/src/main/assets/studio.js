@@ -31,7 +31,7 @@ function skinPreview(i){
  const panel=`<span aria-hidden="true" style="${colors(i)}" class="sample-screen g${pattern}" data-theme="${i}">
   <span class="sample-head">${token(5,i,15)}KeepSake<span class="grow"></span>${icon('find',10,i)}${icon('music',10,i)}</span>
   <span class="sample-date">${icon('prev',9,i)}${date}${icon('next',9,i)}</span>
-  <span class="sample-hero"><span>How was<br>your day?<em>Write My Day</em></span>${art(i)}</span>
+  <span class="sample-hero"><span>A page<br>for today<em>Write My Day</em></span>${art(i)}</span>
   <span class="sample-title">Recent memories</span>
   <span class="sample-line">${token(4,i,21)}<span></span></span>
  </span>`;

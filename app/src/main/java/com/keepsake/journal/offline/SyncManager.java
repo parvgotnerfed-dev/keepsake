@@ -80,7 +80,10 @@ final class SyncManager {
     }
     private static void notifyUI(boolean changed){
         MainActivity a=current.get();
-        if(a!=null&&!a.destroyed)a.js("window.syncUpdate && syncUpdate("+changed+")");
+        if(a!=null&&!a.destroyed)a.runOnUiThread(()->{
+            if(a.gated||a.away){a.refreshOnUnlock|=changed;return;}
+            a.js("window.syncUpdate && syncUpdate("+changed+")");
+        });
     }
     private static synchronized void status(Context c,long ticket,String status,boolean changed){
         if(ticket!=epoch.get())return;
@@ -115,6 +118,7 @@ final class SyncManager {
         }finally{
             if(pass.journal!=null)local.execute(pass.journal::close);
             status(c,ticket,message,pass.changed);
+            if(pass.changed)Widgets.refresh(c);
         }
         synchronized(SyncManager.class){
             if(ticket!=epoch.get())return false;
