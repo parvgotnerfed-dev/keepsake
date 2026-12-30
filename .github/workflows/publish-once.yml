@@ -1,0 +1,63 @@
+name: Publish KeepSake v4.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '3bd84d6d954a694a752b9ced11fc9f4a62a48467'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3bd84d6d954a694a752b9ced11fc9f4a62a48467
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  release:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.1.apk
+          gh api "repos/$GH_REPO/git/blobs/76b59e343f718853f83c4213cfa7dd0298558903" --jq .content | base64 -d > "$apk"
+          echo "bf124e231a8c0d30c69442741a698e5c0596ba6fe2254af9340766bd4ad64952  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='13' versionName='4.1'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          cat > notes <<'NOTES'
+          - Find the privacy policy, terms of service and licenses together in Settings → About KeepSake.
+          - Recent memories now has its own collapsible bar on Journal.
+          - In Preferences, choose a sound for Always keep music on. It repeats while you use KeepSake and pauses when you leave. You can also set your day boundary with the themed clock or type a time.
+          - In Appearances → App icons, choose Calculator, Weather or Files to change the launcher name and icon. Android settings and widgets may still identify KeepSake.
+          - Choose Add homescreen widgets in Settings. Tap the milestone widget or the To-do plus button to type in a floating panel and save to KeepSake.
+          - Aa groups Bold, Italic, Strike and Underline next to Clear. Ink and Highlight now use a colour wheel and brightness slider.
+          
+          Install over KeepSake v4. You can also use Settings → Check for updates in v4.
+          
+          SHA-256 bf124e231a8c0d30c69442741a698e5c0596ba6fe2254af9340766bd4ad64952
+          NOTES
+          gh release create v4.1 "$apk" --target 3bd84d6d954a694a752b9ced11fc9f4a62a48467 --title "KeepSake v4.1" --notes-file notes --latest
