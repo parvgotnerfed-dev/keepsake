@@ -1,0 +1,82 @@
+name: Publish KeepSake v4.3
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '1de365de9f756ec0302dc9ae7d6198398db130ed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: bcc3f5ff5face913ee0430db9d1c7dcf2fef2f62
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node --test server/test/*.test.mjs tests/*.test.js
+          python3 tests/privacy.py
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == '1de365de9f756ec0302dc9ae7d6198398db130ed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: bcc3f5ff5face913ee0430db9d1c7dcf2fef2f62
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.3.apk
+          gh api "repos/$GH_REPO/git/blobs/34f723e097258f231caa2f68b0f4d8595aedf897" --jq .content | base64 -d > "$apk"
+          echo "676477d7fa082359968c47c0ca318dfba7220cd18a15ae2b60c827dc895164bf  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='17' versionName='4.3'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          Install over KeepSake 4.2.2 without uninstalling. If Android reports a signature mismatch, keep your current installation.
+
+          - Settings → Connect to AI (MCP) now guides you through connecting ChatGPT or Claude after sync. Tap **Set up ChatGPT or Claude** to replay the guide.
+          - Copy the full MCP server URL, choose OAuth and select the Google account shown in KeepSake. Review the permissions before allowing access.
+          - KeepSake now supplies its journal icon to MCP clients. Each client decides how to display it.
+
+          AI sync remains optional. Journal text, attachments, moods and the vault stay on your phone. Use encrypted exports for local backups.
+
+          SHA-256 676477d7fa082359968c47c0ca318dfba7220cd18a15ae2b60c827dc895164bf
+          NOTES
+          gh release create v4.3 "$apk" --target bcc3f5ff5face913ee0430db9d1c7dcf2fef2f62 --title "KeepSake v4.3" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v4.3" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "bcc3f5ff5face913ee0430db9d1c7dcf2fef2f62" and (.assets | length) == 1 and .assets[0].name == "KeepSake-4.3.apk" and .assets[0].digest == "sha256:676477d7fa082359968c47c0ca318dfba7220cd18a15ae2b60c827dc895164bf"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
