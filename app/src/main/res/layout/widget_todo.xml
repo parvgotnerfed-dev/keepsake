@@ -3,18 +3,29 @@
     <ImageView android:id="@+id/paper" android:layout_width="match_parent" android:layout_height="match_parent"
         android:src="@drawable/widget_paper" android:scaleType="fitXY" android:contentDescription="@null"/>
     <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent"
-        android:paddingHorizontal="12dp" android:paddingVertical="5dp">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
-            <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                android:text="Today" android:textStyle="bold" android:maxLines="1" android:textColor="#522933" android:textSize="16sp"/>
-            <TextView android:id="@+id/more" android:layout_width="wrap_content" android:layout_height="match_parent"
-                android:gravity="center" android:paddingHorizontal="6dp" android:textSize="14sp" android:textColor="#B53854"/>
-            <TextView android:id="@+id/add" android:layout_width="42dp" android:layout_height="match_parent"
-                android:gravity="center" android:text="+" android:contentDescription="Add task" android:textSize="26sp" android:textColor="#B53854"/>
-        </LinearLayout>
-        <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1" android:orientation="vertical"/>
-        <TextView android:id="@+id/empty" android:layout_width="match_parent" android:layout_height="0dp"
-            android:layout_weight="1" android:gravity="center" android:textColor="#865563" android:textSize="14sp" android:text="Add a task"/>
+        android:paddingHorizontal="10dp" android:paddingVertical="5dp">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="40dp">
+            <ImageView android:id="@+id/headerBacking" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:src="@drawable/widget_backing" android:scaleType="fitXY" android:visibility="gone" android:contentDescription="@null"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center_vertical">
+                <TextView android:id="@+id/title" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+                    android:text="Today" android:paddingStart="7dp" android:gravity="center_vertical" android:textStyle="bold"
+                    android:maxLines="1" android:ellipsize="end" android:textColor="#522933" android:textSize="15sp"/>
+                <TextView android:id="@+id/more" android:layout_width="wrap_content" android:layout_height="match_parent"
+                    android:gravity="center" android:paddingHorizontal="4dp" android:textSize="13sp" android:visibility="gone"/>
+                <TextView android:id="@+id/add" android:layout_width="40dp" android:layout_height="match_parent"
+                    android:gravity="center" android:text="+" android:contentDescription="Add a task" android:textSize="25sp" android:textColor="#B53854"/>
+                <ImageView android:id="@+id/gear" android:layout_width="40dp" android:layout_height="match_parent"
+                    android:padding="10dp" android:src="@drawable/widget_gear" android:contentDescription="Widget settings"/>
+            </LinearLayout>
+        </FrameLayout>
+        <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical"/>
+        <FrameLayout android:id="@+id/prompt" android:layout_width="wrap_content" android:layout_height="36dp" android:layout_gravity="center_horizontal">
+            <ImageView android:id="@+id/emptyBacking" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:scaleType="fitXY" android:src="@drawable/widget_backing" android:visibility="gone" android:contentDescription="@null"/>
+            <TextView android:id="@+id/empty" android:layout_width="wrap_content" android:layout_height="match_parent"
+                android:gravity="center" android:paddingHorizontal="10dp" android:textColor="#522933" android:textSize="14sp" android:text="Add a task"/>
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

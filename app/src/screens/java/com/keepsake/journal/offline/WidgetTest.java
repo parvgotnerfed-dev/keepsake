@@ -43,4 +43,52 @@ public class WidgetTest {
             assertEquals(1,j.list(new JSONObject().put("core",true)).length());
         }
     }
+    @Test public void milestonesStayOnTheirDayAndPreserveOtherPages()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();
+        try(Journal j=new Journal(c,false)){
+            String today=j.clock().getString("today");
+            String yesterday=java.time.LocalDate.parse(today).minusDays(1).toString();
+            QuickEntry.saveNote(j,yesterday,"Yesterday","past",true,0);
+            QuickEntry.saveNote(j,today,"Private thought","journal",false,2);
+            QuickEntry.saveNote(j,today,"Morning","first",true,0);
+            QuickEntry.saveNote(j,today,"Evening","second",true,0);
+            JSONArray rows=j.widgetMilestones(today);
+            assertEquals(2,rows.length());
+            assertEquals(2,rows.getJSONObject(0).length());
+            String id=rows.getJSONObject(0).getString("id");
+            JSONObject before=j.widgetPage(today,id);
+            assertThrows(java.io.IOException.class,()->j.widgetPage(yesterday,id));
+            QuickEntry.updateMilestone(j,today,before,"Dusk","<sunset>",false);
+            assertEquals("&lt;sunset&gt;",j.open(id,false).getString("html"));
+            assertThrows(java.io.IOException.class,()->QuickEntry.updateMilestone(j,today,before,"","",true));
+            JSONObject rich=j.widgetPage(today,id);
+            rich.put("html","<b>sunset</b>").put("plain","sunset");
+            j.save(rich,false,false,"");
+            QuickEntry.updateMilestone(j,today,j.widgetPage(today,id),"Late","changed",false);
+            assertEquals("<b>sunset</b>",j.open(id,false).getString("html"));
+            QuickEntry.updateMilestone(j,today,j.widgetPage(today,id),"","",true);
+            assertEquals("Morning",j.widgetMilestones(today).getJSONObject(0).getString("title"));
+            assertEquals(1,j.widgetMilestones(yesterday).length());
+            assertEquals(1,j.list(new JSONObject().put("regular",true)).length());
+        }
+    }
+    @Test public void transparentWidgetKeepsInkAndActions()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();
+        Skin skin=new Skin(c);
+        c.getSharedPreferences("widget_pages",0).edit().putInt("opacity8",0).apply();
+        assertEquals(100,Widgets.opacity(c,9));
+        JSONArray rows=new JSONArray();
+        for(String name:new String[]{"First","Second"})rows.put(new JSONObject().put("id",Journal.uuid()).put("title",name));
+        View root=Widgets.render(c,8,skin,false,"2026-12-30",rows,0,3,true,false).apply(c,new FrameLayout(c));
+        assertEquals(View.GONE,root.findViewById(R.id.paper).getVisibility());
+        assertEquals(View.VISIBLE,root.findViewById(R.id.backing).getVisibility());
+        assertTrue(root.findViewById(R.id.gear).hasOnClickListeners());
+        assertTrue(root.findViewById(R.id.add).hasOnClickListeners());
+        assertEquals(skin.ink,((TextView)root.findViewById(R.id.label)).getCurrentTextColor());
+        LinearLayout group=root.findViewById(R.id.rows);
+        assertEquals(2,group.getChildCount());
+        assertEquals(skin.dp(40),group.getChildAt(0).getLayoutParams().height);
+        Widgets.render(c,8,skin,true,"2026-12-30",rows,0,3,true,false).reapply(c,root);
+        assertEquals(0,group.getChildCount());
+    }
 }

@@ -19,7 +19,7 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='setLock')r=window.locked=a.enabled;
  if(op==='donate')window.donation=true;
  if(op==='updates'){window.checks=(window.checks||0)+1;r=window.offline?{offline:true}:{installed:'4',latest:window.latest||'v4'}}
- if(op==='downloadUpdate'){window.downloaded=true;r={allowed:false}}
+ if(op==='downloadUpdate'){window.downloaded=true;window.finishDownload=()=>receive(id,'',{allowed:false});return}
  if(op==='installPermission')window.allowed=true;
  if(op==='installUpdate'){window.install=!!window.allowed;r={allowed:window.install}}
 
@@ -281,6 +281,13 @@ with sync_playwright() as pw:
     act('updates');assert 'up to date' in pg.inner_text('#overlay');act('dismiss')
     pg.evaluate("window.latest='v5'");act('updates');assert 'Update available' in pg.inner_text('#overlay')
     assert pg.evaluate('!window.downloaded');act('downloadUpdate');assert pg.evaluate('window.downloaded && !window.install')
+    assert pg.locator('.transferDial').get_attribute('aria-valuenow') is None
+    pg.evaluate('updateProgress(57)')
+    assert pg.locator('.transferDial').get_attribute('aria-valuenow')=='57'
+    assert pg.inner_text('.transferValue')=='57%'
+    pg.evaluate('updateProgress(100)')
+    assert 'Verifying' in pg.inner_text('#downloadStatus')
+    pg.evaluate('window.finishDownload()')
     act('installPermission');act('installUpdate');assert pg.evaluate('window.install')
     pg.evaluate("window.latest='broken'");act('updates');assert 'Couldn’t check' in pg.inner_text('#overlay');act('dismiss')
     act('donate');assert pg.evaluate('window.donation')

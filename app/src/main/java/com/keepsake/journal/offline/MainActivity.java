@@ -230,7 +230,7 @@ public final class MainActivity extends ComponentActivity {
                     if(op.equals("save")||op.equals("delete")||op.equals("prefs")||op.equals("removePin")||
                             op.equals("unlock")||(op.equals("tasks")&&!a.optString("op","list").equals("list"))||
                             (op.equals("mood")&&(a.has("tags")||a.has("rate"))))SyncManager.edited(MainActivity.this);
-                    if(op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
+                    if(op.equals("save")||op.equals("delete")||op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         Widgets.refresh(MainActivity.this);
                     reply(id,result,"");
                 }catch(Exception e){fail(id,e);}

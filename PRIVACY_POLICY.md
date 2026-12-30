@@ -14,7 +14,7 @@ Ordinary page text, tasks and search information are stored in the local databas
 
 App lock uses Android’s authentication prompt. KeepSake receives the authentication result and never receives your fingerprint, face data or device credential. The lock setting and vault PIN attempt delays stay on your device. App lock controls access to the interface. It does not change how ordinary pages are stored or stop background sync.
 
-If you add a To-do widget, your launcher receives today’s task labels and completion status unless app lock is enabled. Enabling app lock hides the list and requires authentication for widget actions. The writing panels save ordinary pages. Use the full editor for PIN-protected pages. The donation button opens GitHub in an external app.
+Unless app lock is enabled, the To-do widget shares today’s task labels and completion status with your launcher. The same rule applies to today’s non-vault milestone titles on the Milestones widget. Enabling app lock hides the list and requires authentication for widget actions. The writing panels save ordinary pages. Use the full editor for PIN-protected pages. The donation button opens GitHub in an external app.
 
 ## Manual updates
 

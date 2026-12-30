@@ -204,6 +204,23 @@ final class Journal implements Closeable {
             JSONObject p=decode(c.getBlob(0),hidden);grant(p);return p;
         }
     }
+    // Return only public milestone IDs and titles, without excerpts or attachments.
+    JSONArray widgetMilestones(String day)throws Exception {
+        JSONArray out=new JSONArray();
+        try(Cursor c=db.rawQuery("SELECT id,summary FROM pages WHERE hidden=0 AND day=? AND core=2 ORDER BY rowid DESC",new String[]{day})){
+            while(c.moveToNext()){
+                JSONObject info=new JSONObject(c.getString(1));
+                out.put(new JSONObject().put("id",c.getString(0)).put("title",info.optString("title")));
+            }
+        }
+        return out;
+    }
+    JSONObject widgetPage(String day,String id)throws Exception {
+        JSONObject page=open(checked(id),false);
+        if(!page.optBoolean("milestone")||!day.equals(page.optString("day")))
+            throw new IOException("This milestone is no longer on today’s list.");
+        return page;
+    }
     JSONArray list(JSONObject q)throws Exception {
         boolean hidden=q.optBoolean("hidden"),stats=q.optBoolean("stats");
         if(hidden)vaultKey();

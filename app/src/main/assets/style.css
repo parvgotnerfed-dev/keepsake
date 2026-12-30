@@ -217,3 +217,19 @@ input[type=checkbox]:active{transform:scale(.91)}
 .streak svg{color:#cc4b17;fill:#ffac43}
 .actions-card{margin-top:14px}
 @media(max-width:365px){.month-row .circle{width:31px}.streak{font-size:12px;padding:5px 7px}}
+
+/* The download ring tracks bytes received. Only the book moves while verifying. */
+.transfer{display:flex;align-items:center;justify-content:center;gap:clamp(14px,5vw,26px);padding:18px 4px 22px}
+.transferDial{position:relative;width:clamp(84px,27vw,114px);flex:none;color:var(--accent)}
+.transferDial>svg{display:block;width:100%;height:auto}
+.transferDial:not([aria-valuenow])>svg{animation:checking 1.6s linear infinite}
+.transferDial:not([aria-valuenow]) .transferArc{stroke-dashoffset:78}
+.transferArc{transition:stroke-dashoffset .32s ease-out}
+.transferMark{position:absolute;inset:20%;display:grid;place-items:center;border-radius:50%;background:var(--tint)}
+.transferMark .icon{animation:bookFloat 2.4s ease-in-out infinite}
+.verifying .transferMark .icon{animation-duration:1s}
+.transferCopy{min-width:0}
+.transferValue{font:400 34px/1.24 var(--head);font-variant-numeric:tabular-nums;color:var(--ink)}
+#downloadStatus{font-size:14px}
+@keyframes checking{to{transform:rotate(360deg)}}
+@keyframes bookFloat{50%{transform:translateY(-3px) rotate(-5deg)}}
