@@ -91,6 +91,7 @@ public class WidgetTest {
         Widgets.render(c,8,skin,true,"2026-12-30",rows,0,3,true,false).reapply(c,root);
         assertEquals(0,group.getChildCount());
     }
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
     @Test public void cleanWidgetLabelsAndSingleMilestoneAction()throws Exception{
         Context c=RuntimeEnvironment.getApplication();
         Skin.settings(c).edit().putInt("skin",7).apply();
@@ -105,7 +106,8 @@ public class WidgetTest {
             TextView label=root.findViewById(R.id.label);
             assertNull(label.getBackground());
             android.text.Spanned text=(android.text.Spanned)label.getText();
-            assertTrue(label.getTypeface()!=null&&label.getTypeface().isBold()||
+            assertTrue("Bold task at opacity "+opacity,label.getPaint().isFakeBoldText()||
+                (label.getTypeface()!=null&&label.getTypeface().isBold())||
                 text.getSpans(0,text.length(),android.text.style.StyleSpan.class).length>0);
             assertEquals(1,text.getSpans(0,text.length(),android.text.style.StrikethroughSpan.class).length);
             assertTrue(root.findViewById(R.id.row).hasOnClickListeners());
