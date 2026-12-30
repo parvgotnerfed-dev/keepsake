@@ -151,11 +151,11 @@ public abstract class Widgets extends AppWidgetProvider {
         int size=locked?0:list.length();
         String noun=marks?"milestones":"tasks";
         String heading=marks?"Milestones":"Today";
-        if(compact)heading=locked?"Unlock":size>0?size+" today":marks?"Add":"Today";
+        if(compact)heading=locked?"Unlock":size>0?size+" today":heading;
         v.setTextViewText(R.id.title,heading);
         v.setViewVisibility(R.id.rows,size>0&&!compact?View.VISIBLE:View.GONE);
-        v.setViewVisibility(R.id.prompt,size==0&&!compact?View.VISIBLE:View.GONE);
-        v.setTextViewText(R.id.empty,locked?"Unlock to manage "+noun:marks?"Add a milestone":"Add a task");
+        v.setViewVisibility(R.id.prompt,size==0&&!compact&&(locked||!marks)?View.VISIBLE:View.GONE);
+        v.setTextViewText(R.id.empty,locked?"Unlock to manage "+noun:marks?"":"Add a task");
         v.setViewVisibility(R.id.more,size>count&&!compact?View.VISIBLE:View.GONE);
         if(compact)return v;
         if(size>count){
@@ -167,13 +167,16 @@ public abstract class Widgets extends AppWidgetProvider {
             JSONObject t=list.getJSONObject(i);
             boolean done=!marks&&t.getBoolean("done");
             String key=t.getString("id"),label=t.getString(marks?"title":"label");
-            RemoteViews row=new RemoteViews(c.getPackageName(),R.layout.widget_row);
-            surface(row,R.id.backing,s,backing);
+            // Keep the checkbox intact. On transparent paper use light, shadowed task text.
+            boolean shadow=!marks&&(alpha<65||s.dark);
+            RemoteViews row=new RemoteViews(c.getPackageName(),shadow?R.layout.widget_task:R.layout.widget_row);
+            if(!shadow)surface(row,R.id.backing,s,marks?backing:0);
             row.setImageViewBitmap(R.id.box,marks?icon(c,R.drawable.mark_milestone,s.accent):box(s,done));
             android.text.SpannableString text=new android.text.SpannableString(label);
+            if(!marks&&!shadow)text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),0,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if(done)text.setSpan(new android.text.style.StrikethroughSpan(),0,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             row.setTextViewText(R.id.label,text);
-            row.setTextColor(R.id.label,s.ink);
+            row.setTextColor(R.id.label,shadow?Color.WHITE:s.ink);
             row.setContentDescription(R.id.row,(marks?"Edit milestone ":done?"Reopen ":"Complete ")+label);
             Intent data=new Intent().putExtra("task",key).putExtra("day",date).putExtra("done",!done);
             row.setOnClickPendingIntent(R.id.row,marks?entry(c,type,id,key):command(c,id,TICK,key+done,data));

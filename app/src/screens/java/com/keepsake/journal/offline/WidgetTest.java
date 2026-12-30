@@ -91,4 +91,29 @@ public class WidgetTest {
         Widgets.render(c,8,skin,true,"2026-12-30",rows,0,3,true,false).reapply(c,root);
         assertEquals(0,group.getChildCount());
     }
+    @Test public void cleanWidgetLabelsAndSingleMilestoneAction()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();
+        Skin.settings(c).edit().putInt("skin",7).apply();
+        Skin s=new Skin(c);
+        String day="2026-12-30";
+        JSONArray tasks=new JSONArray().put(new JSONObject().put("id",Journal.uuid()).put("label","Water plants").put("done",true));
+        for(int opacity:new int[]{0,25,100}){
+            c.getSharedPreferences("widget_pages",0).edit().putInt("opacity12",opacity).apply();
+            View root=Widgets.render(c,12,s,false,day,tasks,0,3).apply(c,new FrameLayout(c));
+            View backing=root.findViewById(R.id.backing);
+            assertTrue(backing==null||backing.getVisibility()==View.GONE);
+            TextView label=root.findViewById(R.id.label);
+            assertNull(label.getBackground());
+            android.text.Spanned text=(android.text.Spanned)label.getText();
+            assertTrue(label.getTypeface()!=null&&label.getTypeface().isBold()||
+                text.getSpans(0,text.length(),android.text.style.StyleSpan.class).length>0);
+            assertEquals(1,text.getSpans(0,text.length(),android.text.style.StrikethroughSpan.class).length);
+            assertTrue(root.findViewById(R.id.row).hasOnClickListeners());
+        }
+        View marks=Widgets.render(c,13,s,false,day,new JSONArray(),0,2,true,false).apply(c,new FrameLayout(c));
+        assertEquals(View.GONE,marks.findViewById(R.id.prompt).getVisibility());
+        assertTrue(marks.findViewById(R.id.add).hasOnClickListeners());
+        Widgets.render(c,13,s,true,day,new JSONArray(),0,2,true,false).reapply(c,marks);
+        assertEquals(View.VISIBLE,marks.findViewById(R.id.prompt).getVisibility());
+    }
 }
