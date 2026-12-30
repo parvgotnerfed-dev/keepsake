@@ -37,7 +37,7 @@ final class Tasks {
                         a.getBoolean("done")?1:0,Journal.checked(a.getString("id")),day});
                 break;
             case "remove":
-                db.delete("tasks","id=? AND day=?",new String[]{Journal.checked(a.getString("id")),day});
+                AiStore.trashTask(db,Journal.checked(a.getString("id")),day);
                 break;
             case "list": break;
             default: throw new IOException("Unknown task action.");

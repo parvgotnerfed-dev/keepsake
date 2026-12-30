@@ -34,32 +34,6 @@ final class Drive {
             return files.length()==0?"":files.getJSONObject(0).getString("id");
         }finally{c.disconnect();}
     }
-    void upload(File file)throws Exception {
-        upload(file,NAME,lookup());
-    }
-    void upload(File file,String name,String id)throws Exception {
-        String base="https://www.googleapis.com/upload/drive/v3/files";
-        HttpURLConnection c=request(base+(id.isEmpty()?"":"/"+id)+"?uploadType=resumable","POST");
-        String location;
-        try{
-            JSONObject body=new JSONObject().put("name",name);
-            if(id.isEmpty())body.put("parents",new JSONArray().put("appDataFolder"));
-            else c.setRequestProperty("X-HTTP-Method-Override","PATCH");
-            c.setRequestProperty("Content-Type","application/json; charset=UTF-8");
-            c.setRequestProperty("X-Upload-Content-Type","application/octet-stream");
-            c.setRequestProperty("X-Upload-Content-Length",Long.toString(file.length()));
-            c.setDoOutput(true);
-            try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(StandardCharsets.UTF_8));}
-            check(c);location=c.getHeaderField("Location");
-        }finally{c.disconnect();}
-        HttpURLConnection put=request(location,"PUT");
-        try{
-            put.setDoOutput(true);put.setFixedLengthStreamingMode(file.length());
-            put.setRequestProperty("Content-Type","application/octet-stream");
-            try(InputStream in=new FileInputStream(file);OutputStream out=put.getOutputStream()){Archive.copy(in,out);}
-            check(put);
-        }finally{put.disconnect();}
-    }
     void download(File target)throws Exception {
         String id=lookup();
         if(id.isEmpty())throw new IOException("No KeepSake backup in this account.");
@@ -107,9 +81,5 @@ final class Drive {
             page=data.optString("nextPageToken");
         }while(!page.isEmpty());
         return all;
-    }
-    void discard(String id)throws Exception {
-        HttpURLConnection c=request(API+"/"+safe(id),"DELETE");
-        try{if(c.getResponseCode()!=404)check(c);}finally{c.disconnect();}
     }
 }

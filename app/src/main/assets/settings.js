@@ -20,20 +20,15 @@ function sound(){
 }
 const cutoff=()=>String(Math.floor(pref.cut/60)).padStart(2,'0')+':'+String(pref.cut%60).padStart(2,'0');
 let googleEmail='',syncInfo={};
-const syncCopy='Sign in to sync saved pages, tasks, attachments and preferences automatically through KeepSake’s private Google Drive folder. Vault pages keep their PIN. Other synced content relies on Google account security, without a backup passphrase.';
+const syncCopy='Recover missing records from older KeepSake versions. Drive access is read-only. Existing phone records stay in place.';
 function syncLabel(){
- const when=syncInfo.last?new Date(syncInfo.last).toLocaleString():'';
- return {pending:'Waiting to sync…',running:'Syncing…',ok:'Synced · '+when,
-   busy:'Sync will resume when you close the editor or vault.',
-   permission:'Reconnect Google to resume sync.',
-   vault:'Different vaults detected. Sync paused to protect your private pages. Keep both copies.',
-   access:'Drive access failed. Check storage, permissions and the Drive API.',
-   offline:'Sync pending. Check your connection and storage. KeepSake will retry.'}[syncInfo.status]||'Waiting to sync…';
+ return {running:'Recovering…',ok:'Recovery complete',busy:'Close the editor or vault and try again.',vault:'Different vault detected. Keep both copies.',offline:'Could not finish recovery. Check your connection.'}[syncInfo.status]||'';
 }
 function refreshGoogle(){
  if(route==='settings'&&$('#googlePanel'))$('#googlePanel').outerHTML=googlePanel();
 }
 window.syncUpdate=async changed=>{
+ await refreshAI();
  const state=await api('syncState');
  if(!state||typeof state!=='object')return;
  syncInfo=state;googleEmail=state.email;refreshGoogle();
@@ -56,9 +51,9 @@ async function syncEnable(){
  try{
    syncInfo=await api('syncEnable',{account:googleEmail});
    refreshGoogle();
-   say('Automatic sync is on');
+   say('Checking Drive for missing records');
  }catch(e){
-   modal('Sync is off',`<p>${esc(e.message==='Cancelled'?'Google Drive permission is needed to sync.':e.message)}</p><p>Your journal is still on this device.</p>${btn('dismiss','Close','','full')}`);
+   modal('Recovery paused',`<p>${esc(e.message==='Cancelled'?'Google Drive permission is needed for recovery.':e.message)}</p><p>Your journal is still on this device.</p>${btn('dismiss','Close','','full')}`);
  }
 }
 async function googleAccount(op,manual=false){
@@ -74,7 +69,7 @@ async function googleAccount(op,manual=false){
    return;
  }
  googleEmail=result.email;syncInfo={};refreshGoogle();
- if(googleEmail&&!manual){await syncEnable();return}
+
  if(route==='settings'){
    const y=scrollY;
    $('main').innerHTML=settings();
@@ -86,10 +81,7 @@ function googlePanel(){
  const signIn=btn('google','<img alt="" width="20" height="20" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAEf0lEQVR4Ae1XA3gjaxS9a9u2nX9mvZsM1kymz7Zt27b9XjJrK22fbdvMpA7q9n/3z/etp4M0WpzvO3Wbc+49994p7A84iLypU9vkidyioMTdERS5rQGB/IgsQVYHBL4mKPHhoMD/EhRJjiby92oiySqePr0DpBP0OmgYEy3ya1FcOYqkdhiQSFVQIFs0mfPQQw5pBKkEVvqwgMh/x4Qkgqxj2LnDky9cnjQEK/dG3GJNiEV5PSBxAyEZwOwej1GJJkCoWbRCbEYSl3WABmzwEizUnCJ/ckLEY1ufSbV4Nl+ak+9e/9gI3D37rHjcNCfGK0IT+IqAxH+PH7+Dc/OWJpFvghIpS5n4PIEbZndg2fBhbh8JypyTHjKy6V5xdDobo6kpmsTfh++LkiY+lnuJe9PGDq/WJO7uIue49mARhTJpxxYDu9IJFb/9SNnI67/aLDIN4gQWSsYD9h4Tn7DHg+jjnb7R5o+vMTUgkF//FSb0g0xCVXbTJVU5TWjF2ha08LiRBnnnizTnhMGQaajMbryeGYhxW1Nacll/XQOYeQUyDbWboW2Fv0klE78row92oXlzya7V3wSZiKqcpkuZYD1WqG1o/iFjYwbyZJ7LTAPZTe5iYuti5eZmtPiiAd9CpgLj42dCDU3kNL4SbEK8JUITy9BH+h3wN/rZ1EBu45npNuC6JVJQVwfCZgZqt0HXdBtgnPtAbTM9A7VmBtihywQDzutCnfdpA/Id0Z77dIRYB+IbYn9jZyYYOOQ62nTvDmQ32WZhjV6VdgM3RQpBDyjwTiPxRdktaq5Zw38ANiHcEr7eKsVbws/Efwdymy6uS/z32zrRpSvmUk5VqMOrTIIkwXVz6EwzA2j0OdBD7dvQpiKnSfme4jdsGkCnq0tj4mP0KVshSRBuibxlauDm6KlQFzDja7cLL81pRm9dS5jovenzHAYJBkZjhpUZmHVT2QCDB7pGC5n4v/1t6HGrRH3xjF53MXnFMxwSBOd1tDkO51cW8v+Z6b+U/o19f5aXL9wu1sjEHw7f0kFQT1x3HW2I0VGZQAv5vwDMQNSsQ5hAi9SIT3HFX3mtteuW8GqL6zMk317YDqyAU92vWTfhriGq52HyyhGdwQawg4v55y/80XXHHxZvQPhGsIpJr3iGoLCIdRNIrxLF9087fMrssS8e3UonKw15rzLKoXouwiXw5fbf4185js68931j8TeH/pp1V20rsAN8kWPMhevT4XVXI3/Fm/EhGnsPP/4eWVrXz/NqFp326CusyvrZvzUyH+IB7vw7TMQmlFOevYkKtwf32PvhOyBuUGiAnXg8lSYmvnwGdd397XYDK9mWAkT9TKie21NpwuE9tHr6g9nLyBO0CSQKmNOjTAY7YSSqcicbekg02OFiKzZpwr3uv3Elz4dkAyOlOFT31wmLjOouwarfMHL5Ia0hZcDZ4L3uubj3V+qsSKu34xNcEueR5Ye0g3SCHS5cufOIT7kV329Ccd+xBz68A1XsUuP7ELsLLH6xq61mHTvxJXdv2A9wEP8Dfp0Z4ksPIgkAAAAASUVORK5CYII=">Sign in with Google','','full google','googleIn');
  return `<section id="googlePanel" class="card col">
  ${googleEmail?`<b style="overflow-wrap:anywhere">${esc(googleEmail)}</b>
- ${syncInfo.enabled?`<p role="status">${esc(syncLabel())}</p>
- ${['permission','access'].includes(syncInfo.status)?btn('syncEnable','Reconnect Google','','primary full'):''}
- <small>Changes and deletions sync automatically. Signing out stops sync and keeps the local copy.</small>`:
- `<p>${esc(syncCopy)}</p>${btn('syncEnable','Turn on sync','','primary full')}`}
+ <p>${esc(syncCopy)}</p><p role="status">${esc(syncLabel())}</p>${btn('syncEnable','Recover missing records','','primary full')}
  <div class="row">${btn('google','Switch account','','grow','googleIn')+btn('google','Sign out','','quiet','googleOut')}</div>`:
  `<p>${esc(syncCopy)}</p>${signIn}`}
  </section>`;
@@ -100,8 +92,8 @@ const sections={
  sync:['Sync and Backup','download'], about:['About KeepSake','book'],
  skins:['UI skins','studio','appearances'], grounds:['Backgrounds','photo','appearances'],
  icons:['App icons','core','appearances'],
- google:['Google sync','book','sync'],
- encrypted:['Encrypted sync','lock','sync']
+ ai:['Connect to AI (MCP)','lock'], google:['Google Drive recovery','book','sync'],
+ encrypted:['Encrypted backups','lock','sync']
 };
 function settingRows(keys){
  return keys.map(key=>{
@@ -110,16 +102,17 @@ function settingRows(keys){
  }).join('');
 }
 function settings(){
- if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section><section class="card settings-list actions-card">${btn('widgets','Add homescreen widgets','plus','quiet full left')+btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')}</section>`;
+ if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','ai','sync','about'])}</section><section class="card settings-list actions-card">${btn('widgets','Add homescreen widgets','plus','quiet full left')+btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')}</section>`;
  const [name,,parent='']=sections[section];
  const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
  if(['skins','icons','grounds'].includes(section))return top+gallery(section);
+ if(section==='ai')return top+aiPanel();
  if(section==='google')return top+googlePanel();
  if(section==='encrypted')return top+`<div class="col"><section class="card col"><p>Save a snapshot with a separate passphrase. You’ll also need your vault PIN to read private pages.</p>
  <span class="cap">On this device</span><div class="row">${btn('backup','Export','download','grow','export')+btn('backup','Restore','undo','grow','restore')}</div>
- <span class="cap">Google Drive · Optional</span><p>${googleEmail?'One encrypted snapshot in your private app folder.':'Choose an account before backing up or restoring.'}</p>
- ${btn('backup','Back up to Google Drive','lock','primary','drive')+btn('backup','Restore from Drive','undo','','drive-restore')}
- <small>These optional backups are separate from automatic sync. Restoring pauses sync.</small></section></div>`;
+ <span class="cap">Older Google Drive snapshots</span><p>Recover a previously saved encrypted backup. New backups use local storage.</p>
+ ${btn('backup','Restore from Drive','undo','','drive-restore')}
+ <small>Restoring pauses AI sync. Reconnect only after checking your local records.</small></section></div>`;
  let list;
  if(section==='appearances')list=settingRows(['skins','grounds','icons'])+`
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
@@ -127,14 +120,15 @@ function settings(){
  <label class="line"><div class="grow"><b>Always keep music on</b><p id="musicChoice">${pref.alwaysMusic?esc(sounds[pref.sound]):'Play when KeepSake opens.'}</p></div><input type="checkbox" id="alwaysMusic" ${pref.alwaysMusic?'checked':''}></label>
  <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
- if(section==='sync')list=settingRows(['google','encrypted']);
- if(section==='about')list=`<small>KeepSake v4.2.1</small>
+ if(section==='sync')list='<p>Automatic Google Drive sync ended in 4.2.2. Existing Drive copies remain available. Export a local encrypted backup to keep new changes safe.</p>'+settingRows(['google','encrypted']);
+ if(section==='about')list=`<small>KeepSake v4.2.2</small>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Font licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
 }
 actions.section=key=>{
  section=key;
+ if(key==='ai')refreshAI();
  $('main').innerHTML=settings();
  window.scrollTo(0,0);
 };
@@ -288,7 +282,7 @@ async function backup(which){
  }
  const account=drive?googleEmail:'';
  modal(restore?'Restore a snapshot':'Create a backup',`<p>${drive?'Drive account <b style="overflow-wrap:anywhere">'+esc(account)+'</b><br>':'Choose a file with the Android picker. '}
- ${restore?'Restoring replaces all current entries, tasks, attachments, settings and vault data. Export a copy first. This pauses automatic sync.':'All pages, including your locked vault, tasks, attachments and settings are included. '+(drive?'This replaces the previous Drive snapshot.':'')}</p>
+ ${restore?'Restoring replaces all current entries, tasks, attachments, settings and vault data. Export a copy first. This stops AI sync.':'All pages, including your locked vault, tasks, attachments and settings are included. '}</p>
  <p>Use a separate passphrase of at least 12 characters. There is no password recovery.</p>
  <input id="pass" type="password" autocomplete="off" placeholder="Backup passphrase">
  ${restore?'<label class="line"><input type="checkbox" id="sure">Replace my local journal</label>':'<input id="again" type="password" autocomplete="off" placeholder="Repeat passphrase">'}

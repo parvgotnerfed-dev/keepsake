@@ -1,4 +1,5 @@
 package com.keepsake.journal.offline;
+import org.json.JSONArray;
 
 import android.database.Cursor;
 import org.json.JSONObject;
@@ -31,6 +32,11 @@ final class Archive {
             try(ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(tmp)))){
                 JSONObject meta=new JSONObject().put("version",2);
                 for(String key:new String[]{"prefs","salt","check"})meta.put(key,j.get(key));
+                JSONArray removed=new JSONArray();
+                try(Cursor c=j.db.rawQuery("SELECT id FROM pages WHERE core=-2 AND hidden=0",null)){
+                    while(c.moveToNext())removed.put(c.getString(0));
+                }
+                meta.put("removedMilestones",removed);
                 entry(zip,"settings",meta.toString().getBytes(StandardCharsets.UTF_8));
                 try(Cursor c=j.db.rawQuery("SELECT id,hidden,body FROM pages",null)){
                     while(c.moveToNext())entry(zip,(c.getInt(1)==1?"locked/":"page/")+c.getString(0),c.getBlob(2));
@@ -110,6 +116,10 @@ final class Archive {
                     }
                 }
                 if(!complete||zip.getNextEntry()!=null)throw new IOException("Incomplete backup.");
+                JSONArray removed=meta.optJSONArray("removedMilestones");
+                if(removed!=null)for(int n=0;n<removed.length();n++)
+                    j.db.execSQL("UPDATE pages SET core=-2 WHERE hidden=0 AND core=2 AND id=?",new Object[]{removed.getString(n)});
+                AiStore.reset(j.db);
                 // A manual restore must never broadcast deletes for unrelated cloud entries.
                 j.db.delete("sync_log",null,null);SyncStore.seed(j.db);
                 j.db.setTransactionSuccessful();

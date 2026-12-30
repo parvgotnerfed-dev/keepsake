@@ -31,6 +31,7 @@ final class Journal implements Closeable {
         db.execSQL("CREATE INDEX IF NOT EXISTS feed ON pages(hidden,day DESC,id)");
         db.execSQL("CREATE TABLE IF NOT EXISTS files(id TEXT PRIMARY KEY,owner TEXT)");
         tasks=new Tasks(db);
+        AiStore.install(db);
         if(get("space").isEmpty())set("space",uuid());
         SyncStore.install(db);
         if(tidy)cleanup();
@@ -199,7 +200,7 @@ final class Journal implements Closeable {
         }
     }
     JSONObject open(String id,boolean hidden)throws Exception {
-        try(Cursor c=db.rawQuery("SELECT body FROM pages WHERE id=? AND hidden=?",new String[]{id,hidden?"1":"0"})){
+        try(Cursor c=db.rawQuery("SELECT body FROM pages WHERE core<>-2 AND id=? AND hidden=?",new String[]{id,hidden?"1":"0"})){
             if(!c.moveToFirst())throw new IOException("Page unavailable.");
             JSONObject p=decode(c.getBlob(0),hidden);grant(p);return p;
         }
@@ -225,7 +226,7 @@ final class Journal implements Closeable {
         boolean hidden=q.optBoolean("hidden"),stats=q.optBoolean("stats");
         if(hidden)vaultKey();
         if(hidden&&stats)throw new IOException("Private pages are excluded from insights.");
-        String filter="hidden="+(hidden?1:0);
+        String filter="core<>-2 AND hidden="+(hidden?1:0);
         ArrayList<String> args=new ArrayList<>();
         if(q.optBoolean("core"))filter+=" AND core>0";
         if(q.optBoolean("regular"))filter+=" AND core IN (0,1)";
@@ -316,14 +317,22 @@ final class Journal implements Closeable {
             }
         }
     }
-    void delete(String id,boolean hidden)throws Exception {
+    boolean delete(String id,boolean hidden)throws Exception {
         JSONObject old=open(id,hidden);
+        if(!hidden&&old.optBoolean("milestone")){
+            // Keep the complete local page and its file ownership. Never send the body.
+            db.execSQL("UPDATE pages SET core=-2 WHERE core=2 AND hidden=0 AND id=?",new Object[]{id});
+            for(int i=0;i<old.getJSONArray("media").length();i++)
+                grants.remove(old.getJSONArray("media").getJSONObject(i).getString("id"));
+            return true;
+        }
         db.beginTransaction();
         try{
             db.delete("files","owner=?",new String[]{id});db.delete("pages","id=?",new String[]{id});
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
         detach(old,Collections.emptySet());
+        return false;
     }
     public void close(){lock();db.close();}
 }

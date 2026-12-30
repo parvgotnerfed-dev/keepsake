@@ -8,6 +8,12 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
+ if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,status:window.aiOn?'ok':'off'};
+ if(op==='aiRecovery')r={trash:window.restored?[]:[{label:'Read <script>',k:'todo:1',day:'2026-12-28'}],conflicts:window.resolved?[]:[{k:'setting:lite',local:{kind:'setting',id:'lite',value:false},remote:{kind:'setting',id:'lite',rev:1,value:true}}]};
+ if(op==='aiResolve'){if(a.choice==='restore')window.restored=true;else window.resolved=a.choice}
+ if(op==='aiLogin')window.aiOn=window.linked=true;
+ if(op==='aiDisconnect')window.aiOn=false;
+ if(op==='aiErase'){window.erased=a.confirmed;window.aiOn=false}
  if(op==='pinWidget'){window.pinned=a.type;r=!window.manualWidgets}
  if(op==='audio')window.playback=a;
  if(op==='googleIn'&&window.failLogin){window.failLogin=false;queueMicrotask(()=>receive(id,'GetCredentialUnknownException / 28444',null));return}
@@ -264,8 +270,22 @@ with sync_playwright() as pw:
     act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
     act('go','settings')
-    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Sync and Backup','About KeepSake','Add homescreen widgets','Check for updates','Donate to KeepSake']
+    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Connect to AI (MCP)','Sync and Backup','About KeepSake','Add homescreen widgets','Check for updates','Donate to KeepSake']
     snap('settingsRoot')
+    pg.evaluate('window.missing=true')
+    act('section','ai');assert pg.locator('[data-act=aiSign]').is_disabled()
+    snap('preview');pg.evaluate('window.missing=false;refreshAI()')
+    assert not pg.evaluate('!!window.aiOn')
+    act('aiSign');act('dismiss');assert not pg.evaluate('!!window.aiOn')
+    act('aiSign');act('confirm');assert pg.evaluate('window.aiOn')
+    act('aiReview');assert 'Read <script>' in pg.inner_text('#overlay')
+    act('aiChoice','local:0');act('confirm');assert pg.evaluate('window.resolved')=='local'
+    act('aiReview');act('aiRestore');assert pg.evaluate('window.restored')
+    act('aiNow');snap('connected');check()
+    act('aiDisconnect');act('confirm');assert not pg.evaluate('window.aiOn')
+    act('aiErase');act('dismiss');assert not pg.evaluate('!!window.erased')
+    act('aiErase');act('confirm');assert pg.evaluate('window.erased')
+    act('section','')
     for kind in ('todo','milestone','journal'):
         act('widgets');act('pin',kind)
         assert pg.evaluate('window.pinned')==kind and not pg.locator('.sheet').count()
@@ -291,22 +311,23 @@ with sync_playwright() as pw:
     act('installPermission');act('installUpdate');assert pg.evaluate('window.install')
     pg.evaluate("window.latest='broken'");act('updates');assert 'Couldn’t check' in pg.inner_text('#overlay');act('dismiss')
     act('donate');assert pg.evaluate('window.donation')
-    act('section','sync');act('section','google')
-    pg.evaluate('window.failLogin=true');act('google','googleIn')
+    act('section','sync');assert 'Existing Drive copies remain' in pg.inner_text('main')
+    act('section','google');pg.evaluate('window.failLogin=true');act('google','googleIn')
     assert '28444' in pg.locator('#overlay').inner_text()
     act('retryPicker')
     assert 'reader1@example.com' in pg.locator('main').inner_text()
-    assert pg.evaluate('window.syncAccount')=='reader1@example.com'
-    assert 'Syncing' in pg.locator('#googlePanel').inner_text()
+    assert not pg.evaluate('window.syncAccount')
+    act('syncEnable');assert pg.evaluate('window.syncAccount')=='reader1@example.com'
+    assert 'Recovering' in pg.locator('#googlePanel').inner_text()
     pg.evaluate('syncUpdate(true)')
-    assert 'Synced' in pg.locator('#googlePanel').inner_text()
-    act('google','googleIn');act('section','sync');act('section','encrypted');act('backup','drive')
+    assert 'Recovery complete' in pg.locator('#googlePanel').inner_text()
+    act('google','googleIn');act('section','sync');act('section','encrypted');assert not pg.locator('[data-v=drive]').count();act('backup','drive-restore')
     assert 'reader2@example.com' in pg.locator('#overlay').inner_text()
     act('dismiss');act('section','sync');act('section','google');act('google','googleOut')
     assert 'reader2@example.com' not in pg.locator('main').inner_text()
     act('section','sync');act('section','encrypted');act('backup','drive-restore')
     assert 'reader3@example.com' in pg.locator('#overlay').inner_text()
-    assert pg.evaluate('window.syncAccount')=='reader2@example.com'
+    assert pg.evaluate('window.syncAccount')=='reader1@example.com'
     act('dismiss');act('section','sync');act('section','google');act('google','googleOut');act('go','settings');act('section','appearances');act('section','skins');snap('studio');check()
     assert pg.locator('.sample-screen').count()==12
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1

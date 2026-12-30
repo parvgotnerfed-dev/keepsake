@@ -233,7 +233,7 @@ Object.assign(actions,{
    paintMedia();logChange('remove');
  },
  view:id=>confirmAction('Open in another app?',privateMode?'The viewer receives a readable copy. Save changes first. Leaving KeepSake locks the vault.':'Your chosen viewer receives a readable copy of this file.','Open file',()=>api('view',{id})),
- delete:()=>confirmAction('Delete this memory?','This also removes the attached files from this device.','Delete permanently',async()=>{
+ delete:()=>confirmAction('Delete this memory?',page.milestone&&!privateMode?'Restore this milestone from Recovery under Connect to AI (MCP).':'This also removes the attached files from this device.',page.milestone&&!privateMode?'Move to trash':'Delete permanently',async()=>{
   if(recording)await api('cancelRec');
   await api('delete',{id:page.id,hidden:privateMode});await go(privateMode?'vault':origin);
  })

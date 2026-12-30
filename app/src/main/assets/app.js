@@ -42,7 +42,7 @@ document.addEventListener('click',async e=>{
  if(!el){if(e.target===$('#overlay'))dismiss();return}
  if(el.dataset.busy||$('#overlay').dataset.busy)return;
  try{el.dataset.busy='yes';await actions[el.dataset.act](el.dataset.v,el,e)}
- catch(err){say(err.message);console.error(err)}
+ catch(err){say(err.message)}
  finally{delete el.dataset.busy}
 });
 window.addEventListener('unhandledrejection',e=>say(e.reason.message));

@@ -266,7 +266,7 @@ public final class QuickEntry extends Activity {
         if(busy)return;
         android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this)
                 .setTitle("Delete this milestone?")
-                .setMessage("This removes the milestone and its attachments from your journal.")
+                .setMessage("Restore it with its attachments in Settings → Connect to AI (MCP) → Recovery.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Delete",(d,w)->{deleting=true;commit(null);}).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
@@ -313,7 +313,8 @@ public final class QuickEntry extends Activity {
                     else saveNote(j,date,name,details,milestone,mood);
                     list=null;
                 }
-                SyncManager.edited(this);Widgets.refresh(this);
+                if(todo||milestone)SyncManager.edited(this);
+                Widgets.refresh(this);
                 runOnUiThread(()->{
                     if(isDestroyed()||isFinishing())return;
                     if(todo){

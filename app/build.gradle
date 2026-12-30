@@ -12,11 +12,16 @@ android {
         }
         buildConfigField 'String', 'GOOGLE_WEB_ID', '"' + webId + '"'
 
+        def aiOrigin = providers.gradleProperty("KEEPSAKE_MCP_ORIGIN").getOrElse("")
+        if (aiOrigin && !(aiOrigin ==~ /https:\/\/[a-z0-9-]+([.][a-z0-9-]+)+/)) {
+            throw new GradleException("Use a bare HTTPS Worker origin")
+        }
+        buildConfigField 'String', 'MCP_ORIGIN', '"' + aiOrigin + '"'
         applicationId 'com.keepsake.journal.offline'
         minSdk 26
         targetSdk 36
-        versionCode 15
-        versionName '4.2.1'
+        versionCode 16
+        versionName '4.2.2'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

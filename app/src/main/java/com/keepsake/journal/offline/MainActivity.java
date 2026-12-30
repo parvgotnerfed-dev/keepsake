@@ -36,6 +36,7 @@ public final class MainActivity extends ComponentActivity {
     final CancellationSignal accountSignal = new CancellationSignal();
     SharedPreferences accountPrefs(){return getSharedPreferences("google_account",MODE_PRIVATE);}
     String email(){return accountPrefs().getString("email","");}
+    String aiNonce; boolean aiErase;
     int pending;
     JSONObject request;
     volatile boolean away,destroyed;
@@ -163,7 +164,7 @@ public final class MainActivity extends ComponentActivity {
             if(destroyed)return;
             io.execute(()->{
                 try{
-                    JSONObject a=new JSONObject(json);boolean hidden=a.optBoolean("hidden");
+                    JSONObject a=new JSONObject(json);boolean hidden=a.optBoolean("hidden");boolean deletedMilestone=false;
                     if(gated&&!Arrays.asList("stop","lock","clear","editing","clock","cancelRec").contains(op)){
                         reply(id,null,"Unlock KeepSake first.");return;
                     }
@@ -173,6 +174,14 @@ public final class MainActivity extends ComponentActivity {
                         case "updates":case "downloadUpdate":case "installPermission":case "installUpdate":
                             updater.run(id,op,a.optString("latest"));return;
                         case "donate":runOnUiThread(()->donate(id));return;
+                        case "aiState":result=AiSync.state(MainActivity.this);break;
+                        case "aiRecovery":result=new AiStore(journal).recovery();break;
+                        case "aiResolve":new AiStore(journal).resolve(a);Widgets.refresh(MainActivity.this);SyncManager.edited(MainActivity.this);break;
+                        case "aiDisconnect":runOnUiThread(()->{
+                            if(pending!=0)reply(id,null,"Finish the open request first.");
+                            else AiSync.disconnect(MainActivity.this,id);
+                        });return;
+                        case "aiLogin":case "aiErase":runOnUiThread(()->begin(id,op,a));return;
                         case "syncState": result=SyncManager.state(MainActivity.this);break;
                         case "syncPoll": SyncManager.request(MainActivity.this,false);break;
                         case "editing":
@@ -202,7 +211,8 @@ public final class MainActivity extends ComponentActivity {
                             result=journal.save(a.getJSONObject("page"),hidden,a.optBoolean("fromPrivate"),a.optString("pin"));
                             break;
                         case "removePin": journal.removeEmptyPin(a.optString("pin"));privateSession=false;break;
-                        case "delete": journal.delete(a.getString("id"),hidden);break;
+                        case "delete":
+                            deletedMilestone=journal.delete(a.getString("id"),hidden);break;
                         case "unlock": journal.unlock(a.getString("pin"));privateSession=true;
                             if(away||gated){privateSession=false;journal.lock();throw new IOException("Unlock inside the app.");}break;
                         case "lock": media.stop();journal.lock();privateSession=false;SyncManager.request(MainActivity.this,false);break;
@@ -227,9 +237,9 @@ public final class MainActivity extends ComponentActivity {
                         case "exit":runOnUiThread(()->moveTaskToBack(true));break;
                         default:throw new IOException("Unavailable action.");
                     }
-                    if(op.equals("save")||op.equals("delete")||op.equals("prefs")||op.equals("removePin")||
-                            op.equals("unlock")||(op.equals("tasks")&&!a.optString("op","list").equals("list"))||
-                            (op.equals("mood")&&(a.has("tags")||a.has("rate"))))SyncManager.edited(MainActivity.this);
+                    if(op.equals("prefs")||(op.equals("save")&&a.getJSONObject("page").optBoolean("milestone"))||deletedMilestone||
+                            (op.equals("tasks")&&!a.optString("op","list").equals("list")))
+                        SyncManager.edited(MainActivity.this);
                     if(op.equals("save")||op.equals("delete")||op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         Widgets.refresh(MainActivity.this);
                     reply(id,result,"");
@@ -280,7 +290,8 @@ public final class MainActivity extends ComponentActivity {
         if(pending!=0){reply(id,null,"Finish the open request first.");return;}
         pending=id;request=a;
         try{
-            if(op.equals("googlePicker") || op.equals("googleIn") || op.equals("googleOut")){
+            if(op.equals("aiLogin")||op.equals("aiErase")){AiSync.prompt(this,op.equals("aiErase"));}
+            else if(op.equals("googlePicker") || op.equals("googleIn") || op.equals("googleOut")){
                 googleAccount(op.equals("googleOut"),op.equals("googlePicker"));
             }else if(op.equals("record")){
                 if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
@@ -290,11 +301,13 @@ public final class MainActivity extends ComponentActivity {
                 startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType(a.optString("purpose").equals("file")?"*/*":"image/*"),PICK);
             }else if(op.equals("syncEnable")||a.optBoolean("drive")){
+                if(!op.equals("syncEnable")&&!a.optBoolean("restore")){cancel("Use a local backup.");return;}
                 String selected=email();
                 if(selected.isEmpty() || !selected.equals(a.optString("account"))){
                     cancel("Choose your Google account again.");return;
                 }
                 if(op.equals("syncEnable")){
+                    if(AiSync.state(this).getBoolean("enabled")){cancel("Disconnect AI before Drive recovery.");return;}
                     if(!SyncManager.owner(this).isEmpty()&&!SyncManager.owner(this).equals(selected)){
                         cancel("This journal is linked to a different Google account. Sign in with the original account.");return;
                     }
@@ -307,7 +320,7 @@ public final class MainActivity extends ComponentActivity {
                 boolean restore=a.optBoolean("restore");
                 Intent file=new Intent(restore?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType(restore?"*/*":"application/octet-stream");
-                if(!restore)file.putExtra(Intent.EXTRA_TITLE,"KeepSake.kps");
+                if(!restore)file.putExtra(Intent.EXTRA_LOCAL_ONLY,true).putExtra(Intent.EXTRA_TITLE,"KeepSake.kps");
                 startActivityForResult(file,LOCAL);
             }
         }catch(Exception e){cancel("This device can’t open that request.");}
@@ -362,7 +375,8 @@ public final class MainActivity extends ComponentActivity {
         CredentialOption option=alternate
             ? new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
                 .setServerClientId(BuildConfig.GOOGLE_WEB_ID).setFilterByAuthorizedAccounts(false).setAutoSelectEnabled(false).build()
-            : new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_ID).build();
+            : aiNonce==null?new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_ID).build()
+            : new GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_ID).setNonce(aiNonce).build();
         GetCredentialRequest input=new GetCredentialRequest.Builder().addCredentialOption(option).build();
         manager.getCredentialAsync(this,input,accountSignal,main,
             new CredentialManagerCallback<GetCredentialResponse,GetCredentialException>(){
@@ -372,7 +386,9 @@ public final class MainActivity extends ComponentActivity {
                         Credential credential=result.getCredential();
                         if(credential instanceof CustomCredential &&
                            GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())){
-                            String selected=GoogleIdTokenCredential.createFrom(credential.getData()).getId();
+                            GoogleIdTokenCredential google=GoogleIdTokenCredential.createFrom(credential.getData());
+                            String selected=google.getId();
+                            if(aiNonce!=null){AiSync.finish(MainActivity.this,google.getIdToken(),selected);return;}
                             if(!selected.isEmpty()){accountResult(selected);return;}
                         }
                     }catch(Exception ignored){}
@@ -399,6 +415,7 @@ public final class MainActivity extends ComponentActivity {
         }catch(Exception e){cancel("Can’t open Google authorization.");}
     }
     void cancel(String why){
+        aiNonce=null;
         int id=pending;pending=0;request=null;if(id!=0)reply(id,null,why);
     }
     void mic(){
@@ -445,11 +462,11 @@ public final class MainActivity extends ComponentActivity {
                 if(restore){
                     if(drive!=null)drive.download(f);
                     else try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(f)){Archive.copy(in,out);}
-                    SyncManager.pause(this);
+                    SyncManager.pause(this);AiSync.off(this);
                     archive.restore(f,pass);Widgets.refresh(this);
                 }else{
                     archive.backup(f,pass);
-                    if(drive!=null)drive.upload(f);
+                    if(drive!=null)throw new IOException("Drive uploads are disabled.");
                     else try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){Archive.copy(in,out);}
                 }
                 reply(id,true,"");
