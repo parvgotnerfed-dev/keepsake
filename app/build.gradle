@@ -15,8 +15,8 @@ android {
         applicationId 'com.keepsake.journal.offline'
         minSdk 26
         targetSdk 36
-        versionCode 12
-        versionName '4'
+        versionCode 13
+        versionName '4.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

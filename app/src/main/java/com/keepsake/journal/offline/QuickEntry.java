@@ -88,8 +88,9 @@ public final class QuickEntry extends Activity {
         View rule=new View(this);rule.setBackgroundColor(skin.line);card.addView(rule,-1,skin.dp(1));
         title=field(todo?"Add a task":milestone?"Milestone title":"Title (optional)",todo?500:240,false);
         card.addView(title,-1,-2);
+        if(milestone)title.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         if(!todo){
-            note=field(milestone?"What made this moment special?":"A thought, a feeling, a little detail…",30000,true);
+            note=field(milestone?"Details (optional)":"A thought, a feeling, a little detail…",30000,true);
             card.addView(note,-1,-2);
         }
         LinearLayout buttons=new LinearLayout(this);
@@ -107,7 +108,14 @@ public final class QuickEntry extends Activity {
             tasks=column();card.addView(tasks);renderTasks(list);
         }
         setContentView(scroll);
-        (todo||milestone?title:note).requestFocus();
+        EditText input=todo||milestone?title:note;
+        input.requestFocus();
+        // Data and authentication may finish after the dialog gets window focus.
+        input.post(()->{
+            if(input.isAttachedToWindow()&&input.hasFocus()&&allowed)
+                getSystemService(android.view.inputmethod.InputMethodManager.class)
+                    .showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE|
                 WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
     }
@@ -166,7 +174,7 @@ public final class QuickEntry extends Activity {
         int mood=rate;
         SyncManager.local.execute(()->{
             try(Journal j=new Journal(this,false)){
-                if(!date.equals(j.clock().getString("today"))&&todo)
+                if((todo||milestone)&&!date.equals(j.clock().getString("today")))
                     throw new IOException("The day has changed. Reopen this widget.");
                 JSONArray list;
                 if(todo){
@@ -183,6 +191,7 @@ public final class QuickEntry extends Activity {
                     if(todo){
                         if(task==null&&title.getText().toString().trim().equals(name))title.setText("");
                         renderTasks(list);busy=false;save.setEnabled(true);
+                        if(task==null)toast("Task saved");
                     }else{toast(milestone?"Milestone saved":"Saved to Journal");finish();}
                 });
             }catch(Exception e){

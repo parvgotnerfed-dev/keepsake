@@ -42,6 +42,11 @@ function recordUI(){
  button.setAttribute('aria-label',recording?'Finish recording':'Record voice note');
  button.innerHTML=icon(recording?'stop':'mic')+(recording?'<span id="elapsed">0:00</span>':'');
 }
+function endCapture(){
+ if(!voiceCapture)return;
+ voiceCapture=false;
+ if(playing)syncAudio();
+}
 function stopMeter(){clearInterval(meterTimer);meterTimer=null}
 function startMeter(){
  levels=[];meterStep=1;meterCount=0;meterMax=0;started=Date.now();
@@ -87,12 +92,15 @@ Object.assign(actions,{
           const m=await api('finish');if(active!==page)return;
           flushHistory();m.peaks=levels.slice();page.media.push(m);insertVoice(m);logChange('record');
           say('Drag the wave to move it. Tap for options.');
-       }finally{recording=false;recordUI()}
+       }finally{recording=false;recordUI();endCapture()}
     }else{
-       if(playing){playing=false;await syncAudio()}
+       voiceCapture=true;
        tapeDone();
-       await api('record');
-       if(active!==page){await api('cancelRec');return}
+       try{
+          if(playing)await syncAudio();
+          await api('record');
+          if(active!==page){await api('cancelRec');return}
+       }catch(err){endCapture();throw err}
        recording=true;recordUI();startMeter();
     }
  },

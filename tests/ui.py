@@ -8,6 +8,8 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
+ if(op==='pinWidget'){window.pinned=a.type;r=!window.manualWidgets}
+ if(op==='audio')window.playback=a;
  if(op==='googleIn'&&window.failLogin){window.failLogin=false;queueMicrotask(()=>receive(id,'GetCredentialUnknownException / 28444',null));return}
  if(op==='googleIn'||op==='googlePicker')r={email:'reader'+(window.calls=(window.calls||0)+1)+'@example.com'};
  if(op==='googleOut')r={email:''};
@@ -187,8 +189,12 @@ with sync_playwright() as pw:
     act('history',-1)
     pg.evaluate("""()=>{let r=document.createRange();r.selectNodeContents(document.querySelector('#writing'));getSelection().removeAllRanges();getSelection().addRange(r);remember()}""")
     act('styles');snap('type')
-    act('format','bold');act('ink','foreColor');act('swatch','#9d3b53')
-    act('ink','hiliteColor');act('swatch','#ffed9e')
+    act('format','bold');act('ink','foreColor');snap('wheel')
+    pg.tap('.wheel',position={'x':150,'y':95})
+    pg.locator('#brightness').press('ArrowLeft')
+    rgb="()=>[1,3,5].map(i=>parseInt($('#hex').value.slice(i,i+2),16)).join(', ')"
+    inkColor=pg.evaluate(rgb);act('useWheel')
+    act('ink','hiliteColor');highlightColor=pg.evaluate(rgb);act('useWheel')
     act('ink','paper');act('swatch','#fff1e8')
     act('styles');snap('edit');check();act('save');act('rate',5);pg.fill('#tags','peaceful, proud');snap('privacy')
     assert pg.locator('[data-act=rate][aria-pressed=true]').get_attribute('data-v')=='5'
@@ -197,8 +203,8 @@ with sync_playwright() as pw:
     act('new')
     assert pg.evaluate("page.rate===5 && page.tags.join(',')==='peaceful,proud'")
     assert 'bold' in pg.inner_html('#writing') or '<b>' in pg.inner_html('#writing')
-    assert '157, 59, 83' in pg.inner_html('#writing'),pg.inner_html('#writing')
-    assert '255, 237, 158' in pg.inner_html('#writing')
+    assert inkColor in pg.inner_html('#writing'),pg.inner_html('#writing')
+    assert highlightColor in pg.inner_html('#writing')
     assert pg.evaluate('page.paper')=='#fff1e8'
     pg.evaluate("()=>{const r=document.createRange();r.selectNodeContents($('#writing'));r.collapse(false);selectRange(r)}")
     act('record');pg.wait_for_timeout(760);act('record')
@@ -258,8 +264,14 @@ with sync_playwright() as pw:
     act('wrapped');pg.wait_for_selector('.slides');assert pg.locator('.slide').count()>=5
     act('slide',1);snap('wrapped');act('dismiss');act('go','stats');check();snap('stats')
     act('go','settings')
-    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Sync and Backup','About KeepSake','Check for updates','Donate to KeepSake']
+    assert pg.locator('main button').all_inner_texts()==['Appearances','Preferences','Sync and Backup','About KeepSake','Add homescreen widgets','Check for updates','Donate to KeepSake']
     snap('settingsRoot')
+    for kind in ('todo','milestone','journal'):
+        act('widgets');act('pin',kind)
+        assert pg.evaluate('window.pinned')==kind and not pg.locator('.sheet').count()
+    pg.evaluate('window.manualWidgets=true');act('widgets');act('pin','todo')
+    assert pg.locator('[data-act=widgetHome]').count()==1
+    act('dismiss')
     assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
     act('section','preferences')
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
@@ -292,7 +304,8 @@ with sync_playwright() as pw:
     assert pg.locator('.sample-screen').count()==12
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
     act('section','appearances');act('section','icons');snap('icons')
-    for idx in range(6):
+    assert pg.locator('.disguises b').all_inner_texts()==['Calculator','Weather','Files']
+    for idx in range(9):
         act('iconChoice',idx)
         assert pg.locator('.choice[aria-pressed=true]').get_attribute('data-v')==str(idx)
     act('section','appearances');act('section','skins')
@@ -330,8 +343,25 @@ with sync_playwright() as pw:
     act('go','settings');act('section','preferences');act('removePin');pg.fill('#pin','654321');act('verifyRemoval')
     assert pg.locator('#pin').count() and pg.evaluate('clock.pin')
     pg.fill('#pin','123456');act('verifyRemoval');assert not pg.evaluate('clock.pin')
-    act('section','about');assert pg.locator('main .settings-list button').count()==1
-    act('section','');act('section','preferences');act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
+    act('section','preferences')
+    assert not pg.locator('main [data-act=legal]').count()
+    act('section','');act('section','about')
+    assert pg.locator('main [data-act=legal]').count()==3
+    act('legal','terms');assert len(pg.inner_text('.sheet'))>400
+    act('dismiss');act('legal','licenses');assert pg.locator('.sheet details').count()>=8
+    act('dismiss');act('legal','privacy');assert 'parvsrivastava626@gmail.com' in pg.locator('.sheet').inner_text()
+    act('dismiss');act('section','');act('section','preferences')
+    pg.locator('#alwaysMusic').tap();act('dismiss')
+    assert not pg.is_checked('#alwaysMusic')
+    pg.locator('#alwaysMusic').tap();act('preferred','piano')
+    assert pg.is_checked('#alwaysMusic') and pg.evaluate('playback.playing && playback.repeat')
+    pg.evaluate('playing=false;boot()');pg.wait_for_selector('.hero')
+    assert pg.evaluate("playing && playback.sound==='piano'")
+    act('go','settings');act('section','preferences')
+    pg.uncheck('#alwaysMusic');assert pg.evaluate('!playing && !pref.alwaysMusic && !playback.playing')
+    act('clock');snap('clock')
+    pg.tap('.numbers button[value="23"]');pg.tap('.numbers button[value="45"]')
+    assert pg.input_value('#time0')=='23' and pg.input_value('#time1')=='45'
     act('dismiss');act('clock')
     pg.fill('#time0','05');pg.fill('#time1','00');act('setTime')
     assert pg.inner_text('#cut')=='05:00'

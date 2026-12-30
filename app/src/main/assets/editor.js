@@ -59,7 +59,7 @@ function plainText(html){
 }
 function disposeEditor(){
  api('editing',{on:false});
- closeMenu();editorId++;savedRange=null;stopMeter();stopProgress();clearHistory();endDrag();
+ closeMenu();editorId++;savedRange=null;stopMeter();endCapture();stopProgress();clearHistory();endDrag();
  recording=false;tape='';document.body.classList.remove('tools-open');
  if($('main'))$('main').removeAttribute('style');
 }

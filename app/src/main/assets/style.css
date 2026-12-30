@@ -98,7 +98,7 @@ nav{display:grid;grid-template-columns:1fr 1fr .88fr 1fr 1fr;align-items:center;
 #shell header .row{gap:0}
 #shell header .txt{width:clamp(34px,10.4vw,42px)}
 #shell header .txt[data-act=sound][aria-pressed=true]{color:var(--accent);background:var(--tint)}
-#shell .date-strip{display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:var(--radius);border:1px solid var(--line);padding:3px 6px;margin:2px 0 16px;background:var(--paper);box-shadow:0 2px 0 #5835520b}
+#shell .date-strip,#shell .recent{display:flex;align-items:center;justify-content:space-between;gap:4px;border-radius:var(--radius);border:1px solid var(--line);padding:3px 6px;margin:2px 0 16px;background:var(--paper);box-shadow:0 2px 0 #5835520b}
 .date-strip .circle{color:var(--accent)}
 .date-strip .circle:disabled{opacity:.3}
 #shell .date-key{min-width:0;flex:1;color:var(--ink);background:none;box-shadow:none;border:0;font-size:clamp(13px,3.75vw,16px);padding:6px 0;white-space:nowrap}
@@ -194,11 +194,19 @@ input[type=checkbox]:active{transform:scale(.91)}
 .settings-list>button>svg,#cut{color:var(--accent)}
 .setting-icon{display:grid;place-items:center;background:var(--tint);color:var(--accent);width:40px;height:40px;border-radius:min(14px,var(--radius))}
 .clock-row{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--accent);font-size:30px}
-.clock-row .col{align-items:center;gap:8px}
-.clock-row .col input{width:92px;font:700 36px DM;text-align:center;color:var(--ink);background:var(--bg)}
-.clock-row button{font-size:24px}
-
-.recent{justify-content:space-between;color:var(--ink);margin:15px 0 5px;padding:6px 1px}
+#overlay .clock-row input{width:86px;padding:5px;font:700 32px DM;text-align:center;color:var(--ink);background:var(--bg)}
+#overlay .clock-row input.active{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+.dial{position:relative;align-self:center;flex:none;width:min(256px,78vw);aspect-ratio:1;background:var(--bg);border:1px solid var(--line);border-radius:50%;touch-action:none}
+.hand{position:absolute;bottom:50%;left:calc(50% - 1px);width:2px;background:var(--accent);transform-origin:bottom}
+.hand:before,.hand:after{content:"";position:absolute;left:1px;transform:translate(-50%,-50%);border-radius:50%;background:var(--accent);width:34px;height:34px}
+.hand:after{top:100%;width:8px;height:8px}
+.numbers button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:32px;height:32px;min-height:0;padding:0;background:none;color:var(--ink);font:700 15px DM}
+.numbers button:nth-child(n+13){font-size:13px;color:var(--dim);background:var(--bg);width:28px;height:28px}
+.numbers button[aria-pressed=true]{color:var(--contrast);background:var(--accent)}
+.disguises{border-top:1px solid var(--line);margin-top:26px;padding-top:20px}
+.disguises p{font-size:14px;margin:6px 0 0}
+#shell .recent{color:var(--ink);margin:16px 0 12px;padding:10px 16px;min-height:50px}
+#shell .recent svg{color:var(--accent)}
 .recent svg{transition:transform .16s}
 .recent[aria-expanded=true] svg{transform:rotate(90deg)}
 .month-row,.streak{display:flex;align-items:center}

@@ -3,10 +3,15 @@ let launcher=0;
 function gallery(studioTab){
  let choices;
  if(studioTab==='skins')choices=skins.map((s,i)=>skinPreview(i)).join('');
- if(studioTab==='icons')choices=covers.map(([name,bg,angle,paths],i)=>{
+ if(studioTab==='icons'){
+  const items=covers.map(([name,bg,angle,paths],i)=>{
    const art=`<svg aria-hidden="true" class="cover" viewBox="0 0 108 108"><rect width="108" height="108" fill="${bg}"/><g transform="rotate(${angle} 54 54)">${paths.map(([fill,d])=>`<path fill="${fill}" d="${d}"/>`).join('')}</g></svg>`;
    return option('iconChoice',i,launcher===i,name,art);
- }).join('');
+  });
+  return `<h3>Journal icons</h3><div class="grid gallery icons">${items.slice(0,6).join('')}</div>
+  <section class="disguises"><h3>Discreet icons</h3><p>Change the name and icon on your home screen. Android settings and widgets may still show KeepSake.</p>
+  <div class="grid gallery icons">${items.slice(6).join('')}</div></section>`;
+ }
  if(studioTab==='grounds'){
    const selected=pref.bg<0?skins[pref.skin][10]:pref.bg;
    choices=grounds.map((label,i)=>{

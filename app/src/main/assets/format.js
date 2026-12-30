@@ -99,11 +99,11 @@ function closeFormat(){
 }
 function styles(){
  if($('#formatPanel'))return closeFormat();
- const formatters=[['bold','<b>B</b>'],['italic','<i>I</i>'],['underline','<u>U</u>'],['strikeThrough','<s>S</s>']];
+ const formatters=[['bold','<b>B</b>'],['italic','<i>I</i>'],['strikeThrough','<s>S</s>'],['underline','<u>U</u>']];
  const content=`<div id="formatPanel" aria-label="Text formatting">
- <div class="tools-line">
+ <div class="tools-line inline-tools"><div class="inline-group">
  ${formatters.map(([cmd,name])=>btn('format',name,'','quiet',cmd,`aria-label="${cmd}"`)).join('')}
- ${btn('clearType','Clear','','quiet')+ib('styles','close','Close formatting','','quiet circle')}</div>
+ </div>${btn('clearType','Clear','','quiet')+ib('styles','close','Close formatting','','quiet circle')}</div>
  <div class="tools-line">
  ${btn('typePicker','Font'+icon('next',16),'','quiet','face','id="face" aria-haspopup="menu"')}
  ${btn('typePicker','Size'+icon('next',16),'','quiet','size','id="size" aria-haspopup="menu"')}</div>
@@ -123,13 +123,65 @@ function revealCursor(){
 }
 window.addEventListener('resize',()=>{if(route==='editor')requestAnimationFrame(revealCursor)});
 let colorTool='foreColor';
+// The disc maps angle to hue and distance to saturation. The slider sets value.
+const wheelColors={foreColor:[345,.65,.64],hiliteColor:[48,.42,1]};
+function colorWheel(cmd){
+ let [h,s,v]=wheelColors[cmd];
+ modal(cmd==='foreColor'?'Ink':'Highlight',`
+ <div class="wheel" role="group" aria-label="Color wheel"><span></span></div>
+ <div class="row wheel-controls"><div class="color-preview"></div>
+ <input aria-label="Brightness" type="range" min="0" max="100" id="brightness" value="${Math.round(v*100)}">
+ <output id="hex"></output></div>
+ <div class="row">${cmd==='hiliteColor'?btn('swatch','Clear highlight','','quiet','transparent'):''}
+ ${btn('useWheel','Apply','check','primary grow')}</div>`);
+ const disc=$('.wheel'),slider=$('#brightness'),output=$('#hex');
+ function hex(value){
+   const channel=n=>{
+     const k=(n+h/60)%6;
+     return Math.round(255*value*(1-s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0');
+   };
+   return '#'+[5,3,1].map(channel).join('');
+ }
+ function draw(){
+   const angle=h*Math.PI/180;
+   disc.style.setProperty('--shade',1-v);
+   disc.firstElementChild.style.cssText=`left:${50+50*s*Math.sin(angle)}%;top:${50-50*s*Math.cos(angle)}%`;
+   slider.style.background=`linear-gradient(to right,black,${hex(1)})`;
+   output.value=hex(v).toUpperCase();
+   $('.color-preview').style.background=output.value;
+   for(const el of $$('.wheel input'))el.value=el.name==='hue'?Math.round(h):Math.round(s*100);
+ }
+ // Provide keyboard and screen reader access to both axes of the disc.
+ for(const name of ['hue','saturation']){
+   const el=document.createElement('input');
+   el.type='range';el.name=name;el.max=name==='hue'?360:100;el.setAttribute('aria-label',name);
+   el.oninput=()=>{if(name==='hue')h=+el.value;else s=+el.value/100;draw()};
+   disc.append(el);
+ }
+ function pick(e){
+   const rect=disc.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+   h=(Math.atan2(x,-y)*180/Math.PI+360)%360;
+   s=Math.min(1,2*Math.hypot(x,y)/rect.width);draw();
+ }
+ disc.onpointerdown=e=>{if(e.isPrimary){e.preventDefault();disc.setPointerCapture(e.pointerId);pick(e)}};
+ disc.onpointermove=e=>{if(disc.hasPointerCapture(e.pointerId))pick(e)};
+ slider.oninput=()=>{v=+slider.value/100;draw()};
+ actions.useWheel=()=>{
+   wheelColors[cmd]=[h,s,v];
+   const dot=$(`[data-act="ink"][data-v="${cmd}"] i`);
+   if(dot)dot.style.background=output.value;
+   actions.swatch(output.value);
+ };
+ draw();
+}
 function ink(cmd){
  colorTool=cmd;
+ if(cmd!=='paper')return colorWheel(cmd);
  const swatches=['#26242d','#774060','#9d3b53','#ab572f','#1e7053','#254c8a','#6133ab','#ffffff','#ffb9c8','#ffd698','#ffed9e','#c6e5bf','#b7dcff','#e4cafa','#fff1e8','#121217'];
- modal({foreColor:'Text color',hiliteColor:'Highlight',paper:'Page background'}[cmd],
+ modal('Page background',
  `<div class="swatches">${swatches.map(c=>btn('swatch','','','quiet circle',c,`aria-label="${c}" style="background:${c}"`)).join('')}</div>
  <div class="row"><input type="color" id="customColor" value="#b95978" aria-label="Custom color">${btn('customColor','Use custom color','check','primary grow')}</div>
- ${cmd==='paper'?btn('swatch','Use skin background','','quiet',''):cmd==='hiliteColor'?btn('swatch','Clear highlight','','quiet','transparent'):''}`);
+ ${btn('swatch','Use skin background','','quiet','')}`);
 }
 Object.assign(actions,{
  styles,ink,format:cmd=>format(cmd),block:value=>format('formatBlock',value),

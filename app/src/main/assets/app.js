@@ -165,7 +165,7 @@ window.wake=async(resumed=false)=>{
  if(playing)syncAudio();
 };
 window.sleepApp=async relock=>{
- if(recording){stopMeter();recording=false;recordUI()}
+ if(recording){stopMeter();recording=false;recordUI();endCapture()}
  if(tape||pausedVoice)tapeDone();
  if(relock)$$('input[type=password]').forEach(el=>el.value='');
  if(relock&&$('#pin')){$('#pin').value='';if($('#again'))$('#again').value=''}

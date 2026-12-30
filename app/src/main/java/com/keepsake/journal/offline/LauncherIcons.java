@@ -10,7 +10,7 @@ import java.util.List;
 /** Use the actual enabled launcher alias as the source of truth across restarts. */
 final class LauncherIcons {
     private final PackageManager manager;
-    private final ComponentName[] names=new ComponentName[6];
+    private final ComponentName[] names=new ComponentName[9];
 
     LauncherIcons(Context context) {
         manager=context.getPackageManager();

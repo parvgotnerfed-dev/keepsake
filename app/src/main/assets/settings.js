@@ -2,7 +2,7 @@
 const sounds={silent:'Silent',rain:'Window rain',fire:'Fireplace',forest:'Forest wind',lofi:'Soft lo-fi',box:'Music box',piano:'Evening piano'};
 function bindVolume(el){
  if(!el)return;
- el.oninput=()=>{pref.vol=+el.value/100;api('audio',{sound:pref.sound,vol:pref.vol,playing});for(let s of $$('input[type=range]'))s.value=el.value};
+ el.oninput=()=>{pref.vol=+el.value/100;syncAudio()};
  el.onchange=()=>savePrefs();
 }
 function soundButton(){
@@ -11,11 +11,11 @@ function soundButton(){
 function syncAudio(){
  const button=$('header [data-act="sound"]');
  if(button)button.setAttribute('aria-pressed',String(playing));
- return api('audio',{sound:pref.sound,vol:pref.vol,playing});
+ return api('audio',{sound:pref.sound,vol:pref.vol,playing:playing&&!voiceCapture,repeat:!!pref.alwaysMusic});
 }
 function sound(){
  modal('Soundscapes',`<div class="grid">${Object.entries(sounds).map(([id,n])=>btn('track',n,id===pref.sound?'check':'music',id===pref.sound?'chosen':'',id)).join('')}</div>
- <div class="row">${ib('toggle',playing?'pause':'play',playing?'Pause':'Play','','primary circle')}<input id="volume" type="range" min="0" max="100" value="${Math.round(pref.vol*100)}" aria-label="Volume"></div><small>Music moves to a different piece when each one ends. Nature sounds stay on your chosen scene.</small>`);
+ <div class="row">${ib('toggle',playing?'pause':'play',playing?'Pause':'Play','','primary circle')}<input id="volume" type="range" min="0" max="100" value="${Math.round(pref.vol*100)}" aria-label="Volume"></div><small>${pref.alwaysMusic?'Your choice repeats while KeepSake is open. Pause or Silent turns off Always keep music on.':'Music changes after each piece. Nature sounds repeat.'}</small>`);
  bindVolume($('#volume'));
 }
 const cutoff=()=>String(Math.floor(pref.cut/60)).padStart(2,'0')+':'+String(pref.cut%60).padStart(2,'0');
@@ -39,7 +39,10 @@ window.syncUpdate=async changed=>{
  syncInfo=state;googleEmail=state.email;refreshGoogle();
  if(!changed)return;
  const data=await api('boot');
- Object.assign(pref,data.prefs);stamp=data;appearance();
+ const previous=pref.alwaysMusic,track=pref.sound;
+ Object.assign(pref,{alwaysMusic:false},data.prefs);stamp=data;appearance();
+ if(previous!==pref.alwaysMusic||track!==pref.sound&&pref.alwaysMusic)restoreMusic();
+ await syncAudio();
  if(route==='editor'||privateMode||!$('#overlay').hidden)return;
  const y=scrollY;
  if(route==='home'){header();if(route==='home')await feed()}
@@ -107,7 +110,7 @@ function settingRows(keys){
  }).join('');
 }
 function settings(){
- if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section><section class="card settings-list actions-card">${btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')}</section>`;
+ if(!section)return title('Settings')+`<section class="card settings-list">${settingRows(['appearances','preferences','sync','about'])}</section><section class="card settings-list actions-card">${btn('widgets','Add homescreen widgets','plus','quiet full left')+btn('updates','Check for updates','download','quiet full left')+btn('donate','Donate to KeepSake','heart','quiet full left')}</section>`;
  const [name,,parent='']=sections[section];
  const top=`<div class="row studio-title">${ib('section','back','Back to '+(parent?sections[parent][0]:'Settings'),parent)}<h1>${name}</h1></div>`;
  if(['skins','icons','grounds'].includes(section))return top+gallery(section);
@@ -121,11 +124,12 @@ function settings(){
  if(section==='appearances')list=settingRows(['skins','grounds','icons'])+`
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
  if(section==='preferences')list=btn('clock',`<span class="grow">My day ends at</span><span id="cut">${cutoff()}</span>${icon('next',18)}`,'','quiet full left')+`
+ <label class="line"><div class="grow"><b>Always keep music on</b><p id="musicChoice">${pref.alwaysMusic?esc(sounds[pref.sound]):'Play when KeepSake opens.'}</p></div><input type="checkbox" id="alwaysMusic" ${pref.alwaysMusic?'checked':''}></label>
  <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
- ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}
- ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}`;
+ ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
  if(section==='sync')list=settingRows(['google','encrypted']);
- if(section==='about')list=`<small>KeepSake v4</small>
+ if(section==='about')list=`<small>KeepSake v4.1</small>
+ ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Font licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
 }
@@ -134,20 +138,109 @@ actions.section=key=>{
  $('main').innerHTML=settings();
  window.scrollTo(0,0);
 };
+function refreshMusic(){
+ if($('#alwaysMusic'))$('#alwaysMusic').checked=!!pref.alwaysMusic;
+ if($('#musicChoice'))$('#musicChoice').textContent=pref.alwaysMusic?sounds[pref.sound]:'Play when KeepSake opens.';
+}
+function restoreMusic(){
+ playing=!!pref.alwaysMusic&&pref.sound!=='silent'&&Object.keys(sounds).includes(pref.sound);
+ pref.alwaysMusic=playing;
+ musicQueue=[];
+}
+async function chooseMusic(id,always){
+ if(recording)return say('Finish recording first.');
+ musicQueue=[];
+ pref.sound=id;playing=id!=='silent';pref.alwaysMusic=playing&&always;
+ if(always&&!pref.vol)pref.vol=.38;
+ refreshMusic();await syncAudio();await savePrefs();
+ if($('#volume'))sound();
+}
+actions.preferred=async id=>{
+ dismiss();await chooseMusic(id,true);
+};
+document.addEventListener('change',async e=>{
+ if(e.target.id!=='alwaysMusic')return;
+ if(e.target.checked){
+   e.target.checked=false;
+   modal('Choose your music',`<p>Play this sound each time you open KeepSake. It pauses when you leave.</p>
+   <div class="grid">${Object.entries(sounds).filter(([id])=>id!=='silent').map(([id,label])=>btn('preferred',label,'music','',id)).join('')}</div>`);
+ }else{
+   pref.alwaysMusic=false;playing=false;refreshMusic();await syncAudio();await savePrefs();
+ }
+});
+actions.widgets=()=>modal('Add homescreen widgets',
+ btn('pin','Write my day','book','full left','journal')+
+ btn('pin','Add a milestone','flag','full left','milestone')+
+ btn('pin','To-do','todo','full left','todo')+
+ '<small>Tap a widget to write without opening the full journal. To-do shows tasks unless Lock KeepSake is on.</small>');
+actions.pin=async(type,button)=>{
+ const started=await api('pinWidget',{type});
+ if(!button.isConnected)return;
+ if(started)return dismiss();
+ modal('Add from your home screen','<p>Touch and hold an empty space, tap Widgets, then choose KeepSake and drag the widget into place.</p>'+
+   btn('widgetHome','Go to home screen','next','primary'));
+};
+actions.widgetHome=()=>{dismiss();return api('widgetHome')};
+
 actions.clock=()=>{
  const parts=cutoff().split(':');
- const unit=(label,n)=>`<div class="col">
- ${ib('tick','plus','Increase '+label,n+':1','circle')}
- <input inputmode="numeric" maxlength="2" id="time${n}" aria-label="${label}" value="${parts[n]}">
- ${btn('tick','−','','circle',n+':-1',`aria-label="Decrease ${label}"`)}
- </div>`;
+ const unit=(label,n)=>`<input inputmode="numeric" maxlength="2" id="time${n}" aria-label="${label}" value="${parts[n]}">`;
  modal('My day ends at',`<div class="clock-row">${unit('Hours',0)}<b>:</b>${unit('Minutes',1)}</div>
+ <div class="dial"><div class="hand"></div><div class="numbers"></div></div>
  <p>Use 24-hour time. Writing before this time counts toward the previous day. Saved dates stay the same.</p>${btn('setTime','Save time','check','primary')}`);
- $$('.clock-row input').forEach(el=>el.onfocus=()=>el.select());
-};
-actions.tick=value=>{
- const [n,step]=value.split(':').map(Number),field=$('#time'+n),limit=n?60:24;
- field.value=String(((Number(field.value)||0)+step+limit)%limit).padStart(2,'0');
+ const dial=$('.dial'),fields=$$('.clock-row input');
+ let mode=0;
+ function paint(){
+   const n=Number(fields[mode].value)||0;
+   const angle=n*(mode?6:30);
+   const radius=mode||n>=1&&n<=12?41:26;
+   $('.hand').style.cssText=`height:${radius}%;transform:rotate(${angle}deg)`;
+   for(const item of $$('.numbers button'))item.setAttribute('aria-pressed',String(+item.value===n));
+ }
+ function face(unit){
+   mode=unit;
+   fields.forEach((el,i)=>el.classList.toggle('active',i===mode));
+   $('.numbers').innerHTML=Array.from({length:mode?12:24},(_,i)=>{
+     const rad=i*Math.PI/6,r=i<12?41:26;
+     const n=mode?i*5:i===0?12:i===12?0:i;
+     return `<button type="button" value="${n}" style="left:${50+r*Math.sin(rad)}%;top:${50-r*Math.cos(rad)}%">${String(n).padStart(2,'0')}</button>`;
+   }).join('');
+   paint();
+ }
+ function set(n){
+   fields[mode].value=String(n).padStart(2,'0');
+   paint();
+ }
+ fields.forEach((el,i)=>{
+   el.onfocus=()=>{face(i);el.select()};
+   el.oninput=paint;
+ });
+ $('.numbers').onclick=e=>{
+   if(e.target.tagName!=='BUTTON')return;
+   set(e.target.value);if(!mode)face(1);
+ };
+ // Drag the hand or tap between the labels for single-minute precision.
+ let dragging=false;
+ function point(e){
+   const rect=dial.getBoundingClientRect(),x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2;
+   const distance=Math.hypot(x,y)/rect.width;
+   if(distance<.1)return;
+   const turn=(Math.atan2(x,-y)/(2*Math.PI)+1)%1;
+   const hour=Math.round(turn*12)%12;
+   set(mode?Math.round(turn*60)%60:distance<.335?(hour?hour+12:0):hour||12);
+ }
+ dial.onpointerdown=e=>{
+   if(!e.isPrimary)return;
+   e.preventDefault();document.activeElement.blur();
+   dragging=true;dial.setPointerCapture(e.pointerId);point(e);
+ };
+ dial.onpointermove=e=>{if(dragging&&e.isPrimary)point(e)};
+ dial.onpointercancel=()=>{dragging=false};
+ dial.onpointerup=e=>{
+   if(!dragging||!e.isPrimary)return;
+   dragging=false;point(e);if(!mode)face(1);
+ };
+ face(0);
 };
 actions.setTime=async()=>{
  const values=$$('.clock-row input').map(field=>field.value);
@@ -223,14 +316,14 @@ Object.assign(actions,{
  skin:async i=>{pref.skin=+i;pref.bg=-1;await restyle();say(skins[i][0])},
  ground:async i=>{pref.bg=+i;await restyle();say(grounds[i])},
  wall:async()=>{const r=await api('pick',{purpose:'wall'});pref.wall=r.wall;pref.bg=13;await restyle()},
- toggle:async()=>{if(pref.sound==='silent')pref.sound='piano';playing=!playing;await syncAudio();await savePrefs();if($('#volume'))sound()},
- track:async id=>{musicQueue=[];pref.sound=id;playing=id!=='silent';await syncAudio();await savePrefs();if($('#volume'))sound()},
+ toggle:async()=>{if(pref.sound==='silent')pref.sound='piano';playing=!playing;if(!playing)pref.alwaysMusic=false;refreshMusic();await syncAudio();await savePrefs();if($('#volume'))sound()},
+ track:id=>chooseMusic(id,!!pref.alwaysMusic),
  legal:id=>modal({privacy:'Privacy policy',terms:'Terms of service',licenses:'Open font licenses'}[id],legalText[id])
 });
 
-let musicQueue=[];
+let musicQueue=[],voiceCapture=false;
 window.songEnded=async name=>{
- if(!playing||pref.sound!==name)return;
+ if(!playing||pref.sound!==name||pref.alwaysMusic)return;
  if(!musicQueue.length){
    musicQueue=['lofi','box','piano'].filter(k=>k!==name);
    if(Math.random()<.5)musicQueue.reverse();
