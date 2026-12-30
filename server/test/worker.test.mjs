@@ -53,11 +53,15 @@ async function oauth(sub) {
   const path='/callback?code=test&state='+g.get('state')
   assert.equal((await request(path)).status,400)
   const page=await request(path,undefined,null,{cookie})
+  assert.equal(page.headers.get('referrer-policy'),'strict-origin')
   const csrf=(await page.text()).match(/name=csrf value="([^"]+)"/)[1]
   assert.equal((await request(path,undefined,null,{cookie})).status,401)
   const form=new URLSearchParams({csrf,decision:'yes'})
   assert.equal((await request('/allow',form,null,{cookie,origin:'https://wrong.example'})).status,403)
+  assert.equal((await request('/allow',form,null,{cookie,origin:'null'})).status,403)
+  assert.equal((await request('/allow',form,null,{origin:base})).status,403)
   const back=await request('/allow',form,null,{cookie,origin:base})
+  assert.equal(back.headers.get('referrer-policy'),'no-referrer')
   const dest=new URL(back.headers.get('location'))
   assert.equal(dest.searchParams.get('state'),state)
   assert.equal(dest.searchParams.get('iss'),base)
@@ -80,7 +84,11 @@ test('reject spoofed claims, invalid signatures, wrong audience/issuer, stale to
 test('discovery, consent, two accounts, revision safety, rotation and isolated erase',async()=>{
   const unauthorized=await request('/mcp',{})
   assert.match(unauthorized.headers.get('www-authenticate'),/oauth-protected-resource/)
-  assert.equal((await json('/.well-known/oauth-protected-resource/mcp')).resource,base+'/mcp')
+  for(const suffix of ['','/mcp']){
+    const info=await json('/.well-known/oauth-protected-resource'+suffix)
+    assert.equal(info.resource,base+'/mcp')
+    assert.equal(info.resource_name,'KeepSake')
+  }
   assert.equal((await json('/.well-known/oauth-authorization-server')).issuer,base)
   assert.equal((await request('/register',{redirect_uris:['https://wrong.example']})).status,400)
   const a=await phone('a'),b=await phone('b')

@@ -50,13 +50,14 @@ async function take(env,key,type,browser) {
   return send(env,'flow:'+await digest(key),{op:'take',type,cookie:hash})
 }
 function consent(uri,csrf) {
+  // Preserve Origin on form POSTs without sending the Google callback code or state as Referer.
   const host=new URL(uri).host
   return new Response(`<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect KeepSake</title>
   <main style="max-width:30rem;margin:12vh auto;padding:1.5rem;font:18px/1.55 system-ui;color:#183831"><h1>Connect KeepSake</h1>
   <p>Allow <b>${host}</b> to read and change tasks, list and add public milestone titles, and change Lite mode and your skin?</p>
   <p>Your journal, vault, attachments and other settings stay private. Disconnect in KeepSake to revoke access.</p>
   <form action="/allow" method="post"><input type=hidden name=csrf value="${csrf}"><button style="padding:1em" name=decision value=yes>Allow access</button> <button style="padding:1em" name=decision value=no>Cancel</button></form></main></html>`,
-  {headers:{'content-type':'text/html;charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self' https://"+host+"; base-uri 'none'",'cache-control':'no-store','referrer-policy':'no-referrer','x-frame-options':'DENY'}})
+  {headers:{'content-type':'text/html;charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self' https://"+host+"; base-uri 'none'",'cache-control':'no-store','referrer-policy':'strict-origin','x-frame-options':'DENY'}})
 }
 async function route(r,e) {
   const u=new URL(r.url),base=e.ORIGIN,resource=base+'/mcp',path=u.pathname
@@ -71,7 +72,7 @@ async function route(r,e) {
   const browser=r.headers.get('cookie')?.split('; ').find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1)
   if(path.startsWith('/.well-known/')) {
     if(path==='/.well-known/oauth-protected-resource/mcp'||path==='/.well-known/oauth-protected-resource')
-      return json({resource,authorization_servers:[base],scopes_supported:['keepsake'],bearer_methods_supported:['header']})
+      return json({resource,resource_name:'KeepSake',authorization_servers:[base],scopes_supported:['keepsake'],bearer_methods_supported:['header']})
     if(path==='/.well-known/oauth-authorization-server')
       return json({issuer:base,authorization_response_iss_parameter_supported:true,authorization_endpoint:base+'/authorize',token_endpoint:base+'/token',registration_endpoint:base+'/register',
         revocation_endpoint:base+'/revoke',response_types_supported:['code'],grant_types_supported:['authorization_code','refresh_token'],
