@@ -88,13 +88,16 @@ test('discovery, consent, two accounts, revision safety, rotation and isolated e
     const info=await json('/.well-known/oauth-protected-resource'+suffix)
     assert.equal(info.resource,base+'/mcp')
     assert.equal(info.resource_name,'KeepSake')
+    assert.equal(info.resource_logo_uri,base+'/icon.png')
   }
   assert.equal((await json('/.well-known/oauth-authorization-server')).issuer,base)
   assert.equal((await request('/register',{redirect_uris:['https://wrong.example']})).status,400)
   const a=await phone('a'),b=await phone('b')
   const first=await oauth('a'),second=await oauth('b')
   const x=first.access_token,y=second.access_token
-  assert.equal((await rpc(x,'initialize',{})).result.serverInfo.name,'KeepSake')
+  const info=(await rpc(x,'initialize',{})).result.serverInfo
+  assert.equal(info.name,'KeepSake')
+  assert.deepEqual(info.icons,[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}])
   assert.equal((await rpc(x,'tools/list',{})).result.tools.length,10)
   assert.equal((await request('/mcp',{jsonrpc:'2.0',method:'notifications/initialized'},x)).status,202)
   assert.equal((await request('/mcp',{},x,{origin:'https://bad.example'})).status,403)
@@ -169,4 +172,16 @@ test('Git deployment stays inactive until runtime configuration is complete',asy
   }
   const wrong=await worker.fetch(new Request('https://other.example/.well-known/oauth-authorization-server'),env)
   assert.equal(wrong.status,403)
+})
+
+test('the Android icon is public for MCP clients and favicon lookups',async()=>{
+  for(const path of ['/icon.png','/favicon.ico']){
+    const res=await request(path)
+    assert.equal(res.status,200)
+    assert.equal(res.headers.get('content-type'),'image/png')
+    const bytes=Buffer.from(await res.arrayBuffer())
+    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+    assert.equal(bytes.readUInt32BE(16),128)
+    assert.equal(bytes.readUInt32BE(20),128)
+  }
 })

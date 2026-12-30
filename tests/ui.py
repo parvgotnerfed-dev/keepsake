@@ -8,9 +8,11 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
- if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,status:window.aiOn?'ok':'off'};
+ if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,serverUrl:'https://worker.example/mcp',email:'reader@example.com',guideShown:!!window.shown,status:window.aiOn?(window.synced?'ok':'pending'):'off'};
  if(op==='aiRecovery')r={trash:window.restored?[]:[{label:'Read <script>',k:'todo:1',day:'2026-12-28'}],conflicts:window.resolved?[]:[{k:'setting:lite',local:{kind:'setting',id:'lite',value:false},remote:{kind:'setting',id:'lite',rev:1,value:true}}]};
  if(op==='aiResolve'){if(a.choice==='restore')window.restored=true;else window.resolved=a.choice}
+ if(op==='aiGuideShown')window.shown=true;
+ if(op==='aiCopyUrl')window.copied=true;
  if(op==='aiLogin')window.aiOn=window.linked=true;
  if(op==='aiDisconnect')window.aiOn=false;
  if(op==='aiErase'){window.erased=a.confirmed;window.aiOn=false}
@@ -278,6 +280,18 @@ with sync_playwright() as pw:
     assert not pg.evaluate('!!window.aiOn')
     act('aiSign');act('dismiss');assert not pg.evaluate('!!window.aiOn')
     act('aiSign');act('confirm');assert pg.evaluate('window.aiOn')
+    assert not pg.locator('.sheet').count()
+    pg.evaluate('window.synced=true;refreshAI()')
+    assert 'Step 1 of 4' in pg.inner_text('#overlay')
+    act('aiStep',1);assert 'https://worker.example/mcp' in pg.inner_text('#overlay')
+    act('aiCopy');assert pg.evaluate('window.copied') and 'Link copied' in pg.inner_text('#overlay')
+    snap('copy-link');check()
+    act('aiStep',2);assert 'reader@example.com' in pg.inner_text('#overlay')
+    act('aiStep',1);act('aiStep',2);act('aiStep',3)
+    assert 'Allow access' in pg.inner_text('#overlay')
+    act('dismiss');pg.evaluate('refreshAI()');assert not pg.locator('.sheet').count()
+    act('aiGuide');assert 'ChatGPT' in pg.inner_text('#overlay')
+    act('dismiss')
     act('aiReview');assert 'Read <script>' in pg.inner_text('#overlay')
     act('aiChoice','local:0');act('confirm');assert pg.evaluate('window.resolved')=='local'
     act('aiReview');act('aiRestore');assert pg.evaluate('window.restored')

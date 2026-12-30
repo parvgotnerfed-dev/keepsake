@@ -175,6 +175,12 @@ public final class MainActivity extends ComponentActivity {
                             updater.run(id,op,a.optString("latest"));return;
                         case "donate":runOnUiThread(()->donate(id));return;
                         case "aiState":result=AiSync.state(MainActivity.this);break;
+                        case "aiGuideShown":AiSync.guideShown(MainActivity.this);break;
+                        case "aiCopyUrl":
+                            String url=AiSync.serverUrl();
+                            if(url.isEmpty())throw new IllegalStateException("Server unavailable");
+                            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("KeepSake MCP",url));
+                            break;
                         case "aiRecovery":result=new AiStore(journal).recovery();break;
                         case "aiResolve":new AiStore(journal).resolve(a);Widgets.refresh(MainActivity.this);SyncManager.edited(MainActivity.this);break;
                         case "aiDisconnect":runOnUiThread(()->{

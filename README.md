@@ -2,9 +2,9 @@
 
 **Backup change in 4.2.2.** KeepSake stops automatic Drive sync and new Drive uploads. Existing Drive copies remain available for manual recovery. Save new journal changes with a local encrypted export. Install over the previous GitHub release without uninstalling.
 
-**Optional AI connection.** Open Settings → Connect to AI (MCP) and sign in first. Use `https://keepsake-mcp.parvgotnerfed.workers.dev/mcp` in your AI app with the same account. Live Google sign-in and cross-device sync are still being tested. See [SETUP.md](SETUP.md).
+**Optional AI connection.** Open Settings → Connect to AI (MCP) and sign in first. After sync, follow the four steps or reopen **Set up ChatGPT or Claude** to copy the server URL. Use `https://keepsake-mcp.parvgotnerfed.workers.dev/mcp` in your AI app with the same account. Live Google sign-in and cross-device sync are still being tested. See [SETUP.md](SETUP.md).
 
-[Download KeepSake v4.2.2](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.2.2/KeepSake-4.2.2.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake v4.3](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3/KeepSake-4.3.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -12,7 +12,7 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake v4.2.2 (16) |
+| App / version | KeepSake v4.3 (17) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
@@ -37,11 +37,11 @@ Version 4.2.2 disables automatic Drive synchronization and encrypted Drive uploa
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.2.2 uses the same signing certificate as v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3 uses the same signing certificate as v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake-4.2.2.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+3. Uninstall the old test build, install **KeepSake-4.3.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
 4. Verify your entries and open the vault with the original PIN. Version 4.2.2 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
@@ -68,7 +68,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake-4.2.2.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake-4.3.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 See [SETUP.md](SETUP.md) for the separate Worker web client, server secret, AI sign-in, account isolation and conflict tests.
 

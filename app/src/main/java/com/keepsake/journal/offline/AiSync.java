@@ -19,6 +19,8 @@ final class AiSync {
     private static HttpURLConnection current;
     private static final String ALIAS="keepsake.mcp.session";
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("ai_session",0);}
+    static String serverUrl(){return configured()?BuildConfig.MCP_ORIGIN+"/mcp":"";}
+    static void guideShown(Context c){prefs(c).edit().putBoolean("guideShown",true).apply();}
     private static boolean configured(){return !BuildConfig.MCP_ORIGIN.isEmpty()&&!BuildConfig.GOOGLE_WEB_ID.isEmpty();}
     private static boolean active(Context c){
         return configured()&&prefs(c).contains("session")&&BuildConfig.MCP_ORIGIN.equals(prefs(c).getString("origin",""));
@@ -26,6 +28,7 @@ final class AiSync {
     static JSONObject state(Context c)throws Exception{
         SharedPreferences p=prefs(c);
         return new JSONObject().put("configured",configured()).put("enabled",active(c))
+                .put("serverUrl",serverUrl()).put("guideShown",p.getBoolean("guideShown",false))
                 .put("linked",p.contains("owner")).put("email",p.getString("email",""))
                 .put("last",p.getLong("last",0)).put("status",p.getString("status","off"));
     }
@@ -52,7 +55,7 @@ final class AiSync {
         epoch++;
         if(queued!=null)queued.cancel(false);
         if(current!=null)current.disconnect();
-        prefs(c).edit().remove("session").putString("status","off").commit();
+        prefs(c).edit().remove("session").remove("guideShown").putString("status","off").commit();
     }
     static synchronized void disconnect(MainActivity a,int id){
         String saved=active(a)?prefs(a).getString("session",""):"";
