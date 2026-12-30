@@ -1,0 +1,75 @@
+name: Publish KeepSake v4.2.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '3ccbb64e9fc1c9e5d30dbfa0dc32930b9aaad523'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3ccbb64e9fc1c9e5d30dbfa0dc32930b9aaad523
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == '3ccbb64e9fc1c9e5d30dbfa0dc32930b9aaad523'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 3ccbb64e9fc1c9e5d30dbfa0dc32930b9aaad523
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.2.1.apk
+          gh api "repos/$GH_REPO/git/blobs/28a1a071cf19c6f148de1d64076ee477e28d01c9" --jq .content | base64 -d > "$apk"
+          echo "70d7a8b70c6d86eb0861435be89697ce5745c5cc204e17508c55225179ee89c9  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='15' versionName='4.2.1'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          - To-do labels are bold without individual backgrounds. A shadow keeps them legible on transparent widgets. Checkboxes and opacity settings are unchanged.
+          - Use + in the Milestones header to add a milestone. The duplicate prompt is gone.
+
+          Install over the GitHub v4.2 APK.
+
+          SHA-256 70d7a8b70c6d86eb0861435be89697ce5745c5cc204e17508c55225179ee89c9
+          NOTES
+          gh release create v4.2.1 "$apk" --target 3ccbb64e9fc1c9e5d30dbfa0dc32930b9aaad523 --title "KeepSake v4.2.1" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v4.2.1" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "3ccbb64e9fc1c9e5d30dbfa0dc32930b9aaad523" and (.assets | length) == 1 and .assets[0].name == "KeepSake-4.2.1.apk" and .assets[0].digest == "sha256:70d7a8b70c6d86eb0861435be89697ce5745c5cc204e17508c55225179ee89c9"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
