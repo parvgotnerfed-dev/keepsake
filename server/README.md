@@ -24,3 +24,5 @@ The first deployment creates a SQLite Durable Object binding. The Worker returns
 Use the existing KeepSake Google Cloud project. The Web client’s authorized redirect URI is the Worker origin followed by `/callback`. The Android audience in Wrangler is the public ID already in KeepSake's gradle.properties. Leave the existing Android registration intact. The AI client callback allowlist is separate from Google’s callback.
 
 After configuration, check `/.well-known/oauth-protected-resource/mcp` for the expected HTTPS resource. Unauthenticated POST to `/mcp` must return 401. Use the Worker origin plus `/mcp` in clients supporting OAuth dynamic registration and PKCE. Run `npm test` in this directory using Node 24 for local tests. These use mocked Google and Durable Object services and temporary SQLite databases. Live interoperability requires separate verification.
+
+After a branch or root directory change, verify that the active Cloudflare build uses the latest `mcp-server` commit and the `server` directory. The project homepage is separate from the MCP discovery endpoints.
