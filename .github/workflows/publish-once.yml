@@ -1,0 +1,78 @@
+name: Publish KeepSake v4.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == 'd4693b69d1281b5b27df92dffe61cc013b29885d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: d4693b69d1281b5b27df92dffe61cc013b29885d
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          node tests/logic.test.js
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == 'd4693b69d1281b5b27df92dffe61cc013b29885d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: d4693b69d1281b5b27df92dffe61cc013b29885d
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.2.apk
+          gh api "repos/$GH_REPO/git/blobs/974c5ddee0248c1c162b64197cf8ec92c4b9507e" --jq .content | base64 -d > "$apk"
+          echo "85e33ecb0ab1de74bede7b8042afbbc2780beb33cbe54cdd8a9afcadb5badbcd  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='14' versionName='4.2'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          - Tap + to add a task or milestone in a floating panel over your home screen.
+          - Today’s milestones appear in the widget. Tap a title to edit or delete it. To see more on a small widget, resize it or tap the header. Edit formatted details and attachments in the full journal.
+          - To-do rows stay together below the header. The gear sets background opacity separately for each widget, with contrasting surfaces behind text at low opacity.
+          - App lock hides both lists. Vault milestones stay private.
+          - Manual downloads now follow your skin and show download progress and signature verification.
+
+          Install over the GitHub v4.1 APK.
+
+          SHA-256 85e33ecb0ab1de74bede7b8042afbbc2780beb33cbe54cdd8a9afcadb5badbcd
+          NOTES
+          gh release create v4.2 "$apk" --target d4693b69d1281b5b27df92dffe61cc013b29885d --title "KeepSake v4.2" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v4.2" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "d4693b69d1281b5b27df92dffe61cc013b29885d" and (.assets | length) == 1 and .assets[0].name == "KeepSake-4.2.apk" and .assets[0].digest == "sha256:85e33ecb0ab1de74bede7b8042afbbc2780beb33cbe54cdd8a9afcadb5badbcd"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
