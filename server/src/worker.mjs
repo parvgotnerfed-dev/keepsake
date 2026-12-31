@@ -2,6 +2,8 @@ import {Problem,requireThat as check} from './data.mjs'
 import {google,secret,digest,valid} from './identity.mjs'
 export {KeepSake} from './account.mjs'
 
+// 128px rendering of Android cover_fg_0 on icon_bg_0.
+const iconPNG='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'
 const json=(v,status=200,headers={})=>Response.json(v,{status,headers:{'cache-control':'no-store',...headers}})
 const cookieName='__Host-ks'
 const cookie=value=>cookieName+'='+value+'; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax'
@@ -50,13 +52,14 @@ async function take(env,key,type,browser) {
   return send(env,'flow:'+await digest(key),{op:'take',type,cookie:hash})
 }
 function consent(uri,csrf) {
+  // Preserve Origin on form POSTs without sending the Google callback code or state as Referer.
   const host=new URL(uri).host
-  return new Response(`<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect KeepSake</title>
+  return new Response(`<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.png"><title>Connect KeepSake</title>
   <main style="max-width:30rem;margin:12vh auto;padding:1.5rem;font:18px/1.55 system-ui;color:#183831"><h1>Connect KeepSake</h1>
   <p>Allow <b>${host}</b> to read and change tasks, list and add public milestone titles, and change Lite mode and your skin?</p>
   <p>Your journal, vault, attachments and other settings stay private. Disconnect in KeepSake to revoke access.</p>
   <form action="/allow" method="post"><input type=hidden name=csrf value="${csrf}"><button style="padding:1em" name=decision value=yes>Allow access</button> <button style="padding:1em" name=decision value=no>Cancel</button></form></main></html>`,
-  {headers:{'content-type':'text/html;charset=utf-8','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self' https://"+host+"; base-uri 'none'",'cache-control':'no-store','referrer-policy':'no-referrer','x-frame-options':'DENY'}})
+  {headers:{'content-type':'text/html;charset=utf-8','content-security-policy':"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self' https://"+host+"; base-uri 'none'",'cache-control':'no-store','referrer-policy':'strict-origin','x-frame-options':'DENY'}})
 }
 async function route(r,e) {
   const u=new URL(r.url),base=e.ORIGIN,resource=base+'/mcp',path=u.pathname
@@ -66,12 +69,26 @@ async function route(r,e) {
     e.ANDROID_AUDIENCE?.endsWith('.apps.googleusercontent.com') && e.GOOGLE_CLIENT_SECRET,
     503,'configuration_required')
   check(u.origin===base && u.protocol==='https:' && !base.includes('REPLACE'),403,'invalid_host')
+  if(path==='/'&&['GET','HEAD'].includes(r.method)){
+    const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>KeepSake</title><link rel="icon" type="image/png" sizes="128x128" href="/icon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:title" content="KeepSake">
+    <meta property="og:image" content="${base}/icon.png"><meta name="theme-color" content="#b53854">
+    <main><img src="/icon.png" width="80" height="80" alt=""><h1>KeepSake</h1>
+    <p>Use <code>${resource}</code> as your connector URL. Sign in with the Google account you connected in KeepSake.</p></main></html>`
+    return new Response(r.method==='HEAD'?null:page,{headers:{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; img-src 'self'; frame-ancestors 'none'"}})
+  }
+  if(['/icon.png','/favicon.ico','/favicon.png','/apple-touch-icon.png','/logo.png'].includes(path)&&['GET','HEAD'].includes(r.method)){
+    const bytes=Uint8Array.from(atob(iconPNG),c=>c.charCodeAt(0))
+    return new Response(r.method==='HEAD'?null:bytes,{headers:{'content-type':'image/png',
+      'access-control-allow-origin':'*','cross-origin-resource-policy':'cross-origin','content-length':String(bytes.length),'cache-control':'public, max-age=86400','x-content-type-options':'nosniff'}})
+  }
   const q=Object.fromEntries(u.searchParams)
   const approved=uri=>typeof uri==='string' && uri.startsWith('https://') && !uri.includes('#') && e.REDIRECTS.split(',').includes(uri)
   const browser=r.headers.get('cookie')?.split('; ').find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1)
   if(path.startsWith('/.well-known/')) {
     if(path==='/.well-known/oauth-protected-resource/mcp'||path==='/.well-known/oauth-protected-resource')
-      return json({resource,authorization_servers:[base],scopes_supported:['keepsake'],bearer_methods_supported:['header']})
+      return json({resource,resource_name:'KeepSake',resource_logo_uri:base+'/icon.png',authorization_servers:[base],scopes_supported:['keepsake'],bearer_methods_supported:['header']})
     if(path==='/.well-known/oauth-authorization-server')
       return json({issuer:base,authorization_response_iss_parameter_supported:true,authorization_endpoint:base+'/authorize',token_endpoint:base+'/token',registration_endpoint:base+'/register',
         revocation_endpoint:base+'/revoke',response_types_supported:['code'],grant_types_supported:['authorization_code','refresh_token'],
@@ -172,6 +189,21 @@ async function route(r,e) {
       check(!version||['2025-11-25','2025-06-18','2025-03-26'].includes(version))
     }
     const result=await send(e,owner,{op,key,body:await input(r)})
+    // Old clients reject new skin IDs. Deliver a compatible fallback to them.
+    if(op==='sync'&&r.headers.get('X-KeepSake-Format')!=='2'){
+      for(const row of [...result.items,...result.replies])
+        if(row.kind==='setting'&&row.id==='skin'&&row.value===12)row.value=1
+    }
+    if(op==='mcp'&&result?.result?.serverInfo){
+      result.result.serverInfo.title='KeepSake'
+      result.result.serverInfo.websiteUrl=base+'/'
+      result.result.serverInfo.version='4.3.1'
+      result.result.serverInfo.icons=[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}]
+    }
+    if(op==='mcp'&&result?.result?.tools){
+      const icons=[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}]
+      result.result.tools=result.result.tools.map(tool=>({...tool,icons}))
+    }
     return result===null?new Response(null,{status:202}):json(result)
   }
   throw new Problem(404,'not_found')

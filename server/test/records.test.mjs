@@ -29,7 +29,7 @@ test('no arbitrary JSON, journal, vault, attachments, credentials or uncontrolle
     assert.throws(()=>r.write(row))
   assert.throws(()=>r.call('read_journal',{}))
   assert.throws(()=>r.call('change_settings',{rev:0,appLock:false}))
-  assert.throws(()=>r.call('change_settings',{rev:0,skin:12}))
+  assert.throws(()=>r.call('change_settings',{rev:0,skin:13}))
   assert.equal(r.call('change_settings',{rev:0,lite:true}).value,true)
   assert.equal(r.call('get_settings',{}).items[0].value,true)
   assert.ok(!JSON.stringify(r.list(0)).includes('PRIVATE'))
@@ -41,4 +41,19 @@ test('cursor pagination with edits',()=>{
   assert.equal(page.items.length,50)
   r.write({...page.items[0],done:true})
   assert.equal(r.list(page.next).items.length,8)
+})
+test('MCP priorities survive older phone edits, trash and restore, and can be cleared',()=>{
+  const r=fixture(),first=r.call('add_todo',{day,label:'Study',priority:'HIGH'})
+  const id=first.id
+  const second=r.call('edit_todo',{id,rev:first.rev,priority:'URGENT'})
+  assert.equal(second.priority,'URGENT')
+  const {priority,...legacy}=second
+  const edit=r.sync({after:0,changes:[{...legacy,label:'Revise'}]}).replies[0]
+  assert.equal(edit.priority,'URGENT')
+  const trash=r.call('delete_todo',{id,rev:edit.rev})
+  const next=r.call('restore_todo',{id,rev:trash.rev})
+  assert.equal(next.priority,'URGENT')
+  assert.throws(()=>r.call('edit_todo',{id,rev:next.rev,priority:'random'}))
+  assert.equal(r.call('edit_todo',{id,rev:next.rev,priority:''}).priority,'')
+  assert.equal(r.call('change_settings',{rev:0,skin:12}).value,12)
 })

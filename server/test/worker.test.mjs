@@ -53,11 +53,15 @@ async function oauth(sub) {
   const path='/callback?code=test&state='+g.get('state')
   assert.equal((await request(path)).status,400)
   const page=await request(path,undefined,null,{cookie})
+  assert.equal(page.headers.get('referrer-policy'),'strict-origin')
   const csrf=(await page.text()).match(/name=csrf value="([^"]+)"/)[1]
   assert.equal((await request(path,undefined,null,{cookie})).status,401)
   const form=new URLSearchParams({csrf,decision:'yes'})
   assert.equal((await request('/allow',form,null,{cookie,origin:'https://wrong.example'})).status,403)
+  assert.equal((await request('/allow',form,null,{cookie,origin:'null'})).status,403)
+  assert.equal((await request('/allow',form,null,{origin:base})).status,403)
   const back=await request('/allow',form,null,{cookie,origin:base})
+  assert.equal(back.headers.get('referrer-policy'),'no-referrer')
   const dest=new URL(back.headers.get('location'))
   assert.equal(dest.searchParams.get('state'),state)
   assert.equal(dest.searchParams.get('iss'),base)
@@ -80,13 +84,20 @@ test('reject spoofed claims, invalid signatures, wrong audience/issuer, stale to
 test('discovery, consent, two accounts, revision safety, rotation and isolated erase',async()=>{
   const unauthorized=await request('/mcp',{})
   assert.match(unauthorized.headers.get('www-authenticate'),/oauth-protected-resource/)
-  assert.equal((await json('/.well-known/oauth-protected-resource/mcp')).resource,base+'/mcp')
+  for(const suffix of ['','/mcp']){
+    const info=await json('/.well-known/oauth-protected-resource'+suffix)
+    assert.equal(info.resource,base+'/mcp')
+    assert.equal(info.resource_name,'KeepSake')
+    assert.equal(info.resource_logo_uri,base+'/icon.png')
+  }
   assert.equal((await json('/.well-known/oauth-authorization-server')).issuer,base)
   assert.equal((await request('/register',{redirect_uris:['https://wrong.example']})).status,400)
   const a=await phone('a'),b=await phone('b')
   const first=await oauth('a'),second=await oauth('b')
   const x=first.access_token,y=second.access_token
-  assert.equal((await rpc(x,'initialize',{})).result.serverInfo.name,'KeepSake')
+  const info=(await rpc(x,'initialize',{})).result.serverInfo
+  assert.equal(info.name,'KeepSake')
+  assert.deepEqual(info.icons,[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}])
   assert.equal((await rpc(x,'tools/list',{})).result.tools.length,10)
   assert.equal((await request('/mcp',{jsonrpc:'2.0',method:'notifications/initialized'},x)).status,202)
   assert.equal((await request('/mcp',{},x,{origin:'https://bad.example'})).status,403)
@@ -161,4 +172,26 @@ test('Git deployment stays inactive until runtime configuration is complete',asy
   }
   const wrong=await worker.fetch(new Request('https://other.example/.well-known/oauth-authorization-server'),env)
   assert.equal(wrong.status,403)
+})
+
+test('the Android icon is public for MCP clients and favicon lookups',async()=>{
+  for(const path of ['/icon.png','/favicon.ico']){
+    const res=await request(path)
+    assert.equal(res.status,200)
+    assert.equal(res.headers.get('content-type'),'image/png')
+    const bytes=Buffer.from(await res.arrayBuffer())
+    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a')
+    assert.equal(bytes.readUInt32BE(16),128)
+    assert.equal(bytes.readUInt32BE(20),128)
+  }
+})
+test('connector discovery page and icon aliases',async()=>{
+  const page=await (await request('/')).text()
+  assert.match(page,/apple-touch-icon/)
+  assert.match(page,/og:image/)
+  for(const path of ['/favicon.png','/apple-touch-icon.png','/logo.png']){
+    const res=await request(path)
+    assert.equal(res.status,200)
+    assert.equal(res.headers.get('access-control-allow-origin'),'*')
+  }
 })
