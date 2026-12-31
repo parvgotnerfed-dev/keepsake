@@ -27,6 +27,7 @@ public final class Reminders extends BroadcastReceiver {
         NotificationChannel channel=c.getSystemService(NotificationManager.class).getNotificationChannel(CHANNEL);
         boolean enabled=allowed(c);
         return new JSONObject().put("on",p.getBoolean("on",false)&&enabled).put("minute",p.getInt("minute",DEFAULT))
+                .put("topics",p.getInt("topics",DailySchedule.ALL))
                 .put("blocked",!enabled).put("exact",canBeExact(c))
                 .put("silent",channel!=null&&(channel.getSound()==null||channel.getImportance()<NotificationManager.IMPORTANCE_DEFAULT));
     }
@@ -48,6 +49,11 @@ public final class Reminders extends BroadcastReceiver {
         if(!p.getBoolean("on",false)||!allowed(c))return;
         if(!p.contains("exact")||p.getBoolean("exact",false)!=canBeExact(c))
             schedule(c,DAILY,p.getInt("minute",DEFAULT));
+    }
+    static JSONObject selectTopics(Context c,int topics)throws Exception{
+        if(topics<1||topics>DailySchedule.ALL)throw new IllegalArgumentException();
+        prefs(c).edit().putInt("topics",topics).apply();
+        return state(c);
     }
     static JSONObject configure(Context c,boolean on,int minute)throws Exception{
         if(minute<0||minute>=1440)throw new IllegalArgumentException();
@@ -83,7 +89,7 @@ public final class Reminders extends BroadcastReceiver {
             prefs(c).edit().putBoolean("exact",exact).apply();
         }
     }
-    static String message(Journal j,String day){
+    static String message(Journal j,String day,int topics){
         LocalDate date=LocalDate.parse(day);
         String tomorrow=date.plusDays(1).toString();
         // Tasks use the selected planner day as the deadline. Never load task text or journal bodies.
@@ -92,7 +98,7 @@ public final class Reminders extends BroadcastReceiver {
                 "SUM(day<?),SUM(day=?),SUM(day=?) FROM tasks WHERE done=0 AND day<=?",
                 new String[]{day,day,day,day,tomorrow,tomorrow})){
             rows.moveToFirst();
-            return DailySchedule.prompt(rows.getInt(0)!=0,rows.getInt(1)!=0,rows.getInt(2),rows.getInt(3),rows.getInt(4),date.getDayOfYear());
+            return DailySchedule.selectedPrompt(topics,rows.getInt(0)!=0,rows.getInt(1)!=0,rows.getInt(2),rows.getInt(3),rows.getInt(4),date.getDayOfYear());
         }
     }
     private static void deliver(Context c,long due)throws Exception{
@@ -103,7 +109,7 @@ public final class Reminders extends BroadcastReceiver {
         try(Journal j=new Journal(c,false)){
             day=j.clock().getString("today");
             if(day.equals(p.getString("last","")))return;
-            body=message(j,day);
+            body=message(j,day,p.getInt("topics",DailySchedule.ALL));
         }
         if(body!=null&&post(c,ID,"A moment for you",body))p.edit().putString("last",day).apply();
     }

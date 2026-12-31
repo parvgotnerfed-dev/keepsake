@@ -9,6 +9,12 @@ final class DailySchedule {
         ZonedDateTime due=now.toLocalDate().atTime(time).atZone(now.getZone());
         return due.isAfter(now)?due:now.toLocalDate().plusDays(1).atTime(time).atZone(now.getZone());
     }
+    static final int JOURNAL=1,MILESTONE=2,TODO=4,ALL=JOURNAL|MILESTONE|TODO;
+    static String selectedPrompt(int topics,boolean entry,boolean milestone,int overdue,int today,int tomorrow,int day){
+        boolean tasks=(topics&TODO)!=0;
+        return prompt(entry||(topics&JOURNAL)==0,milestone||(topics&MILESTONE)==0,
+                tasks?overdue:0,tasks?today:0,tasks?tomorrow:0,day);
+    }
     static String prompt(boolean entry,boolean milestone,int overdue,int today,int tomorrow,int day){
         java.util.List<String> parts=new java.util.ArrayList<>();
         if(today>0)parts.add(today+" due today");

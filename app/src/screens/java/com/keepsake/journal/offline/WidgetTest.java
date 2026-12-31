@@ -20,7 +20,8 @@ public class WidgetTest {
         android.app.AlarmManager alarms=app.getSystemService(android.app.AlarmManager.class);
         android.content.SharedPreferences prefs=app.getSharedPreferences("device_reminder",0);
         assertFalse(Reminders.test(app));
-        assertTrue(Reminders.configure(app,true,1230).getBoolean("on"));
+        assertEquals(DailySchedule.ALL,Reminders.configure(app,true,1230).getInt("topics"));
+        assertTrue(Reminders.selectTopics(app,DailySchedule.TODO).getBoolean("on"));
         assertEquals(alarms.canScheduleExactAlarms(),prefs.getBoolean("exact",!alarms.canScheduleExactAlarms()));
         assertEquals(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS,Reminders.settings(app,false).getAction());
         assertEquals(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Reminders.settings(app,true).getAction());
@@ -33,6 +34,7 @@ public class WidgetTest {
         assertEquals("2026-12-31",prefs.getString("last",""));
         assertFalse(Reminders.configure(app,false,1230).getBoolean("on"));
         assertEquals(0,nm.getActiveNotifications().length);
+        assertEquals(DailySchedule.TODO,Reminders.state(app).getInt("topics"));
         assertFalse(Reminders.test(app));
     }
 
@@ -45,7 +47,7 @@ public class WidgetTest {
             j.db.execSQL("INSERT INTO tasks(id,day,label,done) VALUES "+
                     "('1','2026-12-30','private',0),('2','2026-12-31','private',1),"+
                     "('3','2027-01-01','private',0),('4','2027-01-02','private',0)");
-            String body=Reminders.message(j,date);
+            String body=Reminders.message(j,date,DailySchedule.ALL);
             assertTrue(body.contains("1 due tomorrow")&&body.contains("1 still open"));
             assertFalse(body.contains("private")||body.contains("due today"));
         }

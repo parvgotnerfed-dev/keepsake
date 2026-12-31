@@ -1,4 +1,8 @@
-# KeepSake 4.3.4
+# KeepSake 4.3.5
+
+In **Settings → Preferences**, turn on **Daily check-in** and select **Journal**, **Milestones**, **To-do** or any combination. All three start checked. KeepSake remembers your choices on this phone when you change the time or turn reminders off and on again. You get at most one reminder per journal day, only when a selected category needs attention. To-do includes overdue tasks and those due today or tomorrow.
+
+## Historical notes for 4.3.4
 
 The bottom bar now reads Journal, Milestones, Insights, To-do and Settings. **Your timeline** opens expanded. Tap its boxed heading to collapse it or reopen it. This choice is independent of **Recent memories**.
 

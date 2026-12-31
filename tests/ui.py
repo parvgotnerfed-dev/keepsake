@@ -14,10 +14,11 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  }
  if(op==='stopSupport')window.optedOut=true;
  if(op==='capture')r=window.mockCapture=a.allow;
+ if(op==='reminderTopics'){window.mockDaily.topics=a.topics;r=window.mockDaily}
  if(op==='testReminder')window.testSent=true;
  if(op==='reminderSettings')window.openedTiming=!!a.timing;
  if(op==='reminderState')r=window.mockDaily||{on:false,minute:1230};
- if(op==='reminder'){window.prompts=(window.prompts||0)+Number(a.prompt);r=window.mockDaily={on:a.on&&!window.denied,minute:a.minute,blocked:!!window.denied,exact:false,silent:true}}
+ if(op==='reminder'){window.prompts=(window.prompts||0)+Number(a.prompt);r=window.mockDaily={topics:window.mockDaily?.topics??7,on:a.on&&!window.denied,minute:a.minute,blocked:!!window.denied,exact:false,silent:true}}
  if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,serverUrl:'https://worker.example/mcp',email:'reader@example.com',guideShown:!!window.shown,last:window.synced?Date.now():0,status:window.aiOn?(window.synced?'ok':'pending'):'off'};
  if(op==='aiRecovery')r={trash:window.restored?[]:[{label:'Read <script>',k:'todo:1',day:'2026-12-28'}],conflicts:window.resolved?[]:[{k:'setting:lite',local:{kind:'setting',id:'lite',value:false},remote:{kind:'setting',id:'lite',rev:1,value:true}}]};
  if(op==='aiResolve'){if(a.choice==='restore')window.restored=true;else window.resolved=a.choice}
@@ -370,8 +371,14 @@ with sync_playwright() as pw:
     pg.evaluate('window.denied=true');pg.locator('#dailyToggle').tap();pg.wait_for_timeout(80)
     assert not pg.is_checked('#dailyToggle')
     pg.evaluate('window.denied=false');pg.locator('#dailyToggle').tap()
+    assert pg.locator('[data-topic]:checked').count()==3
+    pg.uncheck('[data-topic="1"]');pg.uncheck('[data-topic="2"]')
+    assert pg.evaluate('window.mockDaily.topics===4')
+    pg.tap('[data-topic="4"]');assert pg.is_checked('[data-topic="4"]')
     pg.fill('#dailyTime','19:15');pg.wait_for_timeout(60)
     assert pg.evaluate('window.mockDaily.minute===1155 && window.prompts===2')
+    assert pg.locator('[data-topic]:checked').count()==1 and pg.is_checked('[data-topic="4"]')
+    pg.check('[data-topic="1"]')
     act('testReminder');assert pg.evaluate('window.testSent && window.mockDaily.on')
     act('notificationSettings');assert pg.evaluate('window.openedTiming===false')
     act('preciseTime');assert pg.evaluate('window.openedTiming===true')
@@ -381,6 +388,9 @@ with sync_playwright() as pw:
     assert 'Remind me at' in pg.inner_text('#dailyCheck')
     pg.locator('#dailyToggle').tap()
     assert pg.evaluate('!window.mockDaily.on && window.prompts===2')
+    pg.locator('#dailyToggle').tap()
+    assert pg.is_checked('[data-topic="1"]') and not pg.is_checked('[data-topic="2"]') and pg.is_checked('[data-topic="4"]')
+    pg.locator('#dailyToggle').tap()
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
     pg.uncheck('#appLock');assert not pg.evaluate('window.locked')
     act('section','')

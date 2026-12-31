@@ -184,6 +184,7 @@ public final class MainActivity extends ComponentActivity {
                                 reply(id,allow,null);
                             });return;
                         case "reminderState":result=Reminders.state(MainActivity.this);break;
+                        case "reminderTopics":result=Reminders.selectTopics(MainActivity.this,a.getInt("topics"));break;
                         case "testReminder":result=Reminders.test(MainActivity.this);break;
                         case "reminderSettings":
                             runOnUiThread(()->{

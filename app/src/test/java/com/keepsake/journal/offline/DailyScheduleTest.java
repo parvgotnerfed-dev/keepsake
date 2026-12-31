@@ -13,6 +13,20 @@ public class DailyScheduleTest {
         ZonedDateTime dst=ZonedDateTime.parse("2026-03-07T20:30:00-05:00[America/New_York]");
         assertEquals(23,Duration.between(dst,DailySchedule.next(dst,1230)).toHours());
     }
+    @Test public void onlySelectedTopicsCanTriggerOrChangeTheMessage(){
+        for(int topics=1;topics<=DailySchedule.ALL;topics++){
+            for(int missing=0;missing<=DailySchedule.ALL;missing++){
+                boolean entry=(missing&DailySchedule.JOURNAL)==0,mark=(missing&DailySchedule.MILESTONE)==0;
+                int count=(missing&DailySchedule.TODO)==0?0:1;
+                String text=DailySchedule.selectedPrompt(topics,entry,mark,count,count,count,2);
+                assertEquals((topics&missing)==0,text==null);
+                if(text==null)continue;
+                if((topics&DailySchedule.TODO)==0)assertFalse(text.contains("to-do")||text.contains("due"));
+                if((topics&DailySchedule.MILESTONE)==0)assertFalse(text.contains("milestone")||text.contains("wins"));
+                if((topics&DailySchedule.JOURNAL)==0)assertFalse(text.contains("journal")||text.contains("about your day")||text.contains("page"));
+            }
+        }
+    }
     @Test public void noPressureAfterCompletion(){
         assertTrue(DailySchedule.prompt(false,false,0,0,1,1).contains("1 due tomorrow"));
         assertTrue(DailySchedule.prompt(false,false,0,2,0,1).contains("2 due today"));

@@ -132,7 +132,7 @@ function settings(){
  <label class="line"><div class="grow"><b>Allow screenshots and screen recording</b><p>Turn off to protect KeepSake screens on this device.</p></div><input type="checkbox" id="screenCapture" ${captureAllowed?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
  if(section==='sync')list=settingRows(['google','encrypted']);
- if(section==='about')list=`<small>KeepSake v4.3.4</small>
+ if(section==='about')list=`<small>KeepSake v4.3.5</small>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Font licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
@@ -350,14 +350,18 @@ window.songEnded=async name=>{
 };
 
 
-let reminder={on:false,minute:1230};
+const reminderTopics=[[1,'Journal'],[2,'Milestones'],[4,'To-do']];
+let reminder={on:false,minute:1230,topics:7};
 function reminderPanel(){
  const time=[Math.floor(reminder.minute/60),reminder.minute%60].map(n=>String(n).padStart(2,'0')).join(':');
  const settings=btn('notificationSettings',reminder.blocked?'Notification settings':reminder.silent?'Sound off · Edit':'Sound settings','','quiet grow');
  return `<div id="dailyCheck">
-  <label class="line"><div class="grow"><b>Daily check-in</b><p>One daily nudge for missing entries, milestones or unfinished to-dos due by tomorrow.</p></div>
+  <label class="line"><div class="grow"><b>Daily check-in</b><p>${reminder.on?'Choose what to include in one daily reminder.':'Get a reminder for your journal, milestones or to-dos.'}</p></div>
   <input id="dailyToggle" type="checkbox" ${reminder.on?'checked':''}></label>
-  ${reminder.on?`<label class="line"><div class="grow">${reminder.exact?'Remind me at':'Remind me around'}</div><input id="dailyTime" type="time" value="${time}" aria-label="Reminder time"></label>
+  ${reminder.on?`<div class="line topics" role="group" aria-label="Remind me about">
+   ${reminderTopics.map(([bit,name])=>`<label><input type="checkbox" data-topic="${bit}" ${(reminder.topics??7)&bit?'checked':''}>${name}</label>`).join('')}
+  </div>
+  <label class="line"><div class="grow">${reminder.exact?'Remind me at':'Remind me around'}</div><input id="dailyTime" type="time" value="${time}" aria-label="Reminder time"></label>
   ${reminder.exact?'':`<div class="line"><div class="grow"><p>Android may delay delivery. Allow “Alarms &amp; reminders” for precise timing.</p></div>${btn('preciseTime','Precise timing')}</div>`}
   <div class="row line">${btn('testReminder','Send test','','grow')}${settings}</div>`:reminder.blocked?settings:''}
  </div>`;
@@ -378,6 +382,13 @@ async function refreshReminder(change){
 }
 document.addEventListener('change',async e=>{
  const el=e.target;
+ if(el.matches('#dailyCheck [data-topic]')){
+   const topics=$$('#dailyCheck [data-topic]:checked').reduce((n,box)=>n|Number(box.dataset.topic),0);
+   if(!topics){el.checked=true;say('Keep one selected or turn off Daily check-in.');return}
+   try{await api('reminderTopics',{topics});reminder.topics=topics}
+   catch(err){el.checked=!el.checked;say(err.message)}
+   return;
+ }
  if(!['dailyToggle','dailyTime'].includes(el.id))return;
  const toggle=el.id==='dailyToggle';
  if(!toggle&&!el.value)return;
