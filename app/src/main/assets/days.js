@@ -49,15 +49,18 @@ function journalHero(){
  return `<section class="hero card"><div>${label}<h1>${d===stamp.today?'A page<br>for today':'A day to<br>remember'}</h1>
  ${btn('new','Write my day','pen','primary')}</div>${art()}</section>`;
 }
-function home(){
- return dateStrip('home')+journalHero()+
- btn('recent','<h2>Recent memories</h2>'+icon('next',20),'','quiet full recent','','aria-controls="feed" aria-expanded="'+!pref.folded+'"')+
- `<div class="col" id="feed" ${pref.folded?'hidden':''}></div>`;
+function feedSection(label,key,classes=''){
+ return btn('recent','<h2>'+label+'</h2>'+icon('next',20),'','quiet full recent',key,'aria-controls="feed" aria-expanded="'+!pref[key]+'"')+
+ `<div class="col ${classes}" id="feed" ${pref[key]?'hidden':''}></div>`;
 }
-actions.recent=async(_,button)=>{
- pref.folded=!pref.folded;
- $('#feed').hidden=pref.folded;
- button.setAttribute('aria-expanded',String(!pref.folded));
+function home(){
+ return dateStrip('home')+journalHero()+feedSection('Recent memories','folded');
+}
+actions.recent=async(key,button)=>{
+ if(!['folded','timelineFolded'].includes(key))return;
+ pref[key]=!pref[key];
+ $('#feed').hidden=pref[key];
+ button.setAttribute('aria-expanded',String(!pref[key]));
  await savePrefs();
 };
 const priorities=['URGENT','HIGH','MEDIUM','LOW'];
@@ -212,8 +215,7 @@ function milestones(){
  <path d="M72 94 98 57l27 38-18-7-9 12-9-14Z" fill="var(--paper)"/>
  <path d="M95 147q-14-10 8-17t-6-18" stroke-dasharray="3 6" stroke-width="3.6"/>
  <path d="M47 32v18M38 41h18m-34 22h10m-5-5v10m128-8v14m-7-7h14"/>
- </g></svg></section>
- <h2 class="milestones-heading">Your timeline</h2><div class="col marks-list" id="feed"></div>`;
+ </g></svg></section>`+feedSection('Your timeline','timelineFolded','marks-list');
 }
 function milestoneRow(s){
  return btn('edit',`<div class="grow"><small>${fmt(s.day,{month:'short',day:'numeric',year:'numeric'})}</small><h3>${esc(s.title||s.chapter)}</h3>

@@ -132,7 +132,7 @@ function settings(){
  <label class="line"><div class="grow"><b>Allow screenshots and screen recording</b><p>Turn off to protect KeepSake screens on this device.</p></div><input type="checkbox" id="screenCapture" ${captureAllowed?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
  if(section==='sync')list=settingRows(['google','encrypted']);
- if(section==='about')list=`<small>KeepSake v4.3.3</small>
+ if(section==='about')list=`<small>KeepSake v4.3.4</small>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Font licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
@@ -353,12 +353,21 @@ window.songEnded=async name=>{
 let reminder={on:false,minute:1230};
 function reminderPanel(){
  const time=[Math.floor(reminder.minute/60),reminder.minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+ const settings=btn('notificationSettings',reminder.blocked?'Notification settings':reminder.silent?'Sound off · Edit':'Sound settings','','quiet grow');
  return `<div id="dailyCheck">
-  <label class="line"><div class="grow"><b>Daily check-in</b><p>One reminder for your journal, milestones, unfinished to-dos and upcoming deadlines.</p></div>
+  <label class="line"><div class="grow"><b>Daily check-in</b><p>One daily nudge for missing entries, milestones or unfinished to-dos due by tomorrow.</p></div>
   <input id="dailyToggle" type="checkbox" ${reminder.on?'checked':''}></label>
-  ${reminder.on?`<label class="line"><div class="grow">Remind me around</div><input id="dailyTime" type="time" value="${time}" aria-label="Reminder time"></label>`:''}
+  ${reminder.on?`<label class="line"><div class="grow">${reminder.exact?'Remind me at':'Remind me around'}</div><input id="dailyTime" type="time" value="${time}" aria-label="Reminder time"></label>
+  ${reminder.exact?'':`<div class="line"><div class="grow"><p>Android may delay delivery. Allow “Alarms &amp; reminders” for precise timing.</p></div>${btn('preciseTime','Precise timing')}</div>`}
+  <div class="row line">${btn('testReminder','Send test','','grow')}${settings}</div>`:reminder.blocked?settings:''}
  </div>`;
 }
+actions.preciseTime=()=>api('reminderSettings',{timing:true});
+actions.notificationSettings=()=>api('reminderSettings');
+actions.testReminder=async()=>{
+ if(await api('testReminder'))say('Test sent. Swipe down to check.');
+ else {await refreshReminder();say('Allow notifications in Android settings first.')}
+};
 async function refreshReminder(change){
  const data=await api(change?'reminder':'reminderState',change||{});
  if(!Number.isInteger(data?.minute))return;

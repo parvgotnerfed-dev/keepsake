@@ -14,8 +14,10 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  }
  if(op==='stopSupport')window.optedOut=true;
  if(op==='capture')r=window.mockCapture=a.allow;
+ if(op==='testReminder')window.testSent=true;
+ if(op==='reminderSettings')window.openedTiming=!!a.timing;
  if(op==='reminderState')r=window.mockDaily||{on:false,minute:1230};
- if(op==='reminder'){window.prompts=(window.prompts||0)+Number(a.prompt);r=window.mockDaily={on:a.on&&!window.denied,minute:a.minute}}
+ if(op==='reminder'){window.prompts=(window.prompts||0)+Number(a.prompt);r=window.mockDaily={on:a.on&&!window.denied,minute:a.minute,blocked:!!window.denied,exact:false,silent:true}}
  if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,serverUrl:'https://worker.example/mcp',email:'reader@example.com',guideShown:!!window.shown,last:window.synced?Date.now():0,status:window.aiOn?(window.synced?'ok':'pending'):'off'};
  if(op==='aiRecovery')r={trash:window.restored?[]:[{label:'Read <script>',k:'todo:1',day:'2026-12-28'}],conflicts:window.resolved?[]:[{k:'setting:lite',local:{kind:'setting',id:'lite',value:false},remote:{kind:'setting',id:'lite',rev:1,value:true}}]};
  if(op==='aiResolve'){if(a.choice==='restore')window.restored=true;else window.resolved=a.choice}
@@ -268,11 +270,20 @@ with sync_playwright() as pw:
     assert pg.locator('.polaroid,.folder,.voice').count()==3
     act('save');act('journalSave');snap('saved')
     assert not pg.locator('main [data-act=milestone]').count()
+    assert pg.locator('nav .tab').all_text_contents()==['Journal','Milestones','Insights','To-do','Settings']
     act('go','marks');snap('marks');check()
+    assert pg.locator('.recent').get_attribute('aria-expanded')=='true'
+    assert pg.locator('#feed .first-memory').is_visible()
+    pg.tap('.recent h2');assert pg.locator('#feed').is_hidden()
+    act('go','home');assert pg.locator('#feed').is_visible()
+    act('go','marks');assert pg.locator('#feed').is_hidden()
+    pg.tap('.recent svg');assert pg.locator('#feed').is_visible()
     act('milestone');snap('milestone');pg.fill('#pageTitle','New beginnings');pg.fill('#writing','My very first market stall')
     act('attach');act('pick','image');assert pg.evaluate('page.cover')
     act('save');act('journalSave')
     assert pg.locator('.mark-row').count()==1
+    pg.tap('.recent');assert pg.locator('.mark-row').is_hidden()
+    pg.tap('.recent');assert pg.locator('.mark-row').is_visible()
     snap('timeline');act('search');pg.fill('#query','market');pg.wait_for_timeout(320)
     assert pg.locator('.mark-row').count()==1 and 'New beginnings' in pg.inner_text('#feed')
     pg.fill('#query','Flowers');pg.wait_for_timeout(320)
@@ -361,7 +372,14 @@ with sync_playwright() as pw:
     pg.evaluate('window.denied=false');pg.locator('#dailyToggle').tap()
     pg.fill('#dailyTime','19:15');pg.wait_for_timeout(60)
     assert pg.evaluate('window.mockDaily.minute===1155 && window.prompts===2')
-    snap('reminder');pg.locator('#dailyToggle').tap()
+    act('testReminder');assert pg.evaluate('window.testSent && window.mockDaily.on')
+    act('notificationSettings');assert pg.evaluate('window.openedTiming===false')
+    act('preciseTime');assert pg.evaluate('window.openedTiming===true')
+    snap('reminder');check()
+    pg.evaluate("window.mockDaily.exact=true;refreshReminder()")
+    assert not pg.locator('[data-act=preciseTime]').count()
+    assert 'Remind me at' in pg.inner_text('#dailyCheck')
+    pg.locator('#dailyToggle').tap()
     assert pg.evaluate('!window.mockDaily.on && window.prompts===2')
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
     pg.uncheck('#appLock');assert not pg.evaluate('window.locked')

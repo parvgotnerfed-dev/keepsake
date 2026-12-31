@@ -16,7 +16,7 @@ KeepSake stores a welcome flag, the most recent day of use, a count of active da
 
 ## Optional daily check-in
 
-Daily check-ins are off by default. KeepSake requests notification access only when you turn them on in Settings → Preferences. A local alarm checks for an entry and a milestone and counts unfinished to-dos through tomorrow. A reminder may show counts and relative deadlines. It contains no titles or journal text. The schedule and reminder history stay on this phone. Turn off Daily check-in to cancel reminders.
+Daily check-ins are off by default. KeepSake requests notification access only when you turn them on in Settings → Preferences. For precise timing, you can also grant Android alarm access. Sending a test uses a generic message and leaves the daily schedule unchanged. A local alarm checks for an entry and a milestone and counts unfinished to-dos through tomorrow. A reminder may show counts and relative deadlines. It contains no titles or journal text. The schedule and reminder history stay on this phone. Turn off Daily check-in to cancel reminders.
 
 ## App lock and home screen
 

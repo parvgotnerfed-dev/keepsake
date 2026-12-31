@@ -1,4 +1,10 @@
-# KeepSake 4.3.3
+# KeepSake 4.3.4
+
+The bottom bar now reads Journal, Milestones, Insights, To-do and Settings. **Your timeline** opens expanded. Tap its boxed heading to collapse it or reopen it. This choice is independent of **Recent memories**.
+
+In **Settings → Preferences → Daily check-in**, tap **Send test** for an immediate notification without using the daily reminder. Check the notification shade and open sound settings if it is silent. For delivery at the chosen minute, tap **Precise timing** if shown and allow **Alarms & reminders**. Without this access Android may delay delivery. The regular check-in skips completed days and never repeats within the same journal day.
+
+## Historical notes for 4.3.3
 
 A one-time welcome note explains where journal entries are stored and how optional backups and Drive sync work. After seven separate days of use, a note on Journal offers a way to support KeepSake. Choose **Maybe later** to wait at least 60 days and seven additional days of use. Choose **Don’t ask again** or open the donation page to stop future requests on this device.
 

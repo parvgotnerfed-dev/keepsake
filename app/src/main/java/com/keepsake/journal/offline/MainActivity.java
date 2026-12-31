@@ -184,6 +184,17 @@ public final class MainActivity extends ComponentActivity {
                                 reply(id,allow,null);
                             });return;
                         case "reminderState":result=Reminders.state(MainActivity.this);break;
+                        case "testReminder":result=Reminders.test(MainActivity.this);break;
+                        case "reminderSettings":
+                            runOnUiThread(()->{
+                                if(gated||away){reply(id,null,"Open KeepSake first.");return;}
+                                try{
+                                    startActivity(Reminders.settings(MainActivity.this,a.optBoolean("timing")));
+                                    reply(id,true,null);
+                                }catch(ActivityNotFoundException|SecurityException ex){
+                                    reply(id,null,"Open KeepSake in Android settings to change this permission.");
+                                }
+                            });return;
                         case "reminder":
                             if(a.optBoolean("on")&&a.optBoolean("prompt")&&Reminders.needsGrant(MainActivity.this)){
                                 runOnUiThread(()->{
@@ -520,7 +531,7 @@ public final class MainActivity extends ComponentActivity {
             finally{Arrays.fill(pass,'\0');if(f!=null)f.delete();}
         });
     }
-    @Override protected void onStart(){super.onStart();DeviceAuth.applyCapture(this,getWindow());away=false;SyncManager.request(this,false);if(!auth.active())reveal();}
+    @Override protected void onStart(){super.onStart();DeviceAuth.applyCapture(this,getWindow());away=false;io.execute(()->Reminders.restoreIfNeeded(getApplicationContext()));SyncManager.request(this,false);if(!auth.active())reveal();}
     @Override protected void onStop(){
         away=true;boolean relock=pending==0;
         if(DeviceAuth.enabled(this))hideJournal();

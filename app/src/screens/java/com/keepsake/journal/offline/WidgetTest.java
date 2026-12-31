@@ -13,6 +13,29 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=34)
 public class WidgetTest {
+    @Test public void reminderTestIsIndependentOfDailyDelivery()throws Exception{
+        android.app.Application app=RuntimeEnvironment.getApplication();
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        android.app.NotificationManager nm=app.getSystemService(android.app.NotificationManager.class);
+        android.app.AlarmManager alarms=app.getSystemService(android.app.AlarmManager.class);
+        android.content.SharedPreferences prefs=app.getSharedPreferences("device_reminder",0);
+        assertFalse(Reminders.test(app));
+        assertTrue(Reminders.configure(app,true,1230).getBoolean("on"));
+        assertEquals(alarms.canScheduleExactAlarms(),prefs.getBoolean("exact",!alarms.canScheduleExactAlarms()));
+        assertEquals(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS,Reminders.settings(app,false).getAction());
+        assertEquals(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Reminders.settings(app,true).getAction());
+        assertTrue(Reminders.test(app));
+        assertFalse(prefs.contains("last"));
+        assertEquals(1,nm.getActiveNotifications().length);
+        assertEquals("daily_check_in",nm.getActiveNotifications()[0].getNotification().getChannelId());
+        prefs.edit().putString("last","2026-12-31").apply();
+        assertTrue(Reminders.test(app));
+        assertEquals("2026-12-31",prefs.getString("last",""));
+        assertFalse(Reminders.configure(app,false,1230).getBoolean("on"));
+        assertEquals(0,nm.getActiveNotifications().length);
+        assertFalse(Reminders.test(app));
+    }
+
     @Test public void checkInUsesOnlyOpenDueTasksAndCaptureDefaultsToAllowed()throws Exception{
         Context c=RuntimeEnvironment.getApplication();
         assertTrue(DeviceAuth.captureAllowed(c));

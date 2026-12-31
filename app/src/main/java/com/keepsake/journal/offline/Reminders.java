@@ -12,7 +12,7 @@ import org.json.JSONObject;
 /** Local only. Never put permission state, timing or delivery history into synced preferences. */
 public final class Reminders extends BroadcastReceiver {
     private static final String CHANNEL="daily_check_in",DAILY="com.keepsake.DAILY",ROLL="com.keepsake.ROLL";
-    private static final int ID=432,DEFAULT=20*60+30;
+    private static final int ID=432,TEST_ID=433,DEFAULT=20*60+30;
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("device_reminder",0);}
     static boolean needsGrant(Context c){
         return Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED;
@@ -24,20 +24,43 @@ public final class Reminders extends BroadcastReceiver {
     }
     static JSONObject state(Context c)throws Exception{
         SharedPreferences p=prefs(c);
-        return new JSONObject().put("on",p.getBoolean("on",false)&&allowed(c)).put("minute",p.getInt("minute",DEFAULT));
+        NotificationChannel channel=c.getSystemService(NotificationManager.class).getNotificationChannel(CHANNEL);
+        boolean enabled=allowed(c);
+        return new JSONObject().put("on",p.getBoolean("on",false)&&enabled).put("minute",p.getInt("minute",DEFAULT))
+                .put("blocked",!enabled).put("exact",canBeExact(c))
+                .put("silent",channel!=null&&(channel.getSound()==null||channel.getImportance()<NotificationManager.IMPORTANCE_DEFAULT));
+    }
+    private static boolean canBeExact(Context c){
+        return Build.VERSION.SDK_INT<31||c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
+    }
+    static Intent settings(Context c,boolean timing){
+        if(timing&&Build.VERSION.SDK_INT>=31)
+            return new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,android.net.Uri.parse("package:"+c.getPackageName()));
+        boolean channel=c.getSystemService(NotificationManager.class).areNotificationsEnabled()
+                &&c.getSystemService(NotificationManager.class).getNotificationChannel(CHANNEL)!=null;
+        return new Intent(channel?android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS:android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,c.getPackageName())
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID,CHANNEL);
+    }
+    // Android cancels exact alarms when access is revoked. Restore approximate timing on return.
+    static void restoreIfNeeded(Context c){
+        SharedPreferences p=prefs(c);
+        if(!p.getBoolean("on",false)||!allowed(c))return;
+        if(!p.contains("exact")||p.getBoolean("exact",false)!=canBeExact(c))
+            schedule(c,DAILY,p.getInt("minute",DEFAULT));
     }
     static JSONObject configure(Context c,boolean on,int minute)throws Exception{
         if(minute<0||minute>=1440)throw new IllegalArgumentException();
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         if(on&&!needsGrant(c)){
             NotificationChannel channel=new NotificationChannel(CHANNEL,"Daily check-in",NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setShowBadge(false);channel.setSound(null,null);
+            channel.setShowBadge(false);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             nm.createNotificationChannel(channel);
         }
         on=on&&allowed(c);
         prefs(c).edit().putBoolean("on",on).putInt("minute",minute).apply();
-        if(!on)nm.cancel(ID);
+        if(!on){nm.cancel(ID);nm.cancel(TEST_ID);}
         schedule(c,DAILY,on?minute:-1);
         return state(c);
     }
@@ -49,7 +72,16 @@ public final class Reminders extends BroadcastReceiver {
         PendingIntent pi=PendingIntent.getBroadcast(c,0,intent.putExtra("due",when),
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         if(minute<0)manager.cancel(pi);
-        else manager.setWindow(AlarmManager.RTC,when,15*60_000L,pi);
+        else if(ROLL.equals(action))manager.setWindow(AlarmManager.RTC,when,15*60_000L,pi);
+        else {
+            boolean exact=canBeExact(c);
+            if(exact){
+                try{manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);}
+                catch(SecurityException denied){exact=false;}
+            }
+            if(!exact)manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
+            prefs(c).edit().putBoolean("exact",exact).apply();
+        }
     }
     static String message(Journal j,String day){
         LocalDate date=LocalDate.parse(day);
@@ -73,15 +105,21 @@ public final class Reminders extends BroadcastReceiver {
             if(day.equals(p.getString("last","")))return;
             body=message(j,day);
         }
-        if(body==null||!p.getBoolean("on",false)||needsGrant(c))return;
+        if(body!=null&&post(c,ID,"A moment for you",body))p.edit().putString("last",day).apply();
+    }
+    static boolean test(Context c){
+        return post(c,TEST_ID,"KeepSake test","Notifications are working. Your daily check-in is unchanged.");
+    }
+    private static boolean post(Context c,int id,String title,String body){
+        if(!prefs(c).getBoolean("on",false)||!allowed(c))return false;
         Intent open=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         Notification note=new Notification.Builder(c,CHANNEL).setSmallIcon(R.drawable.ic_check_in)
-            .setContentTitle("A moment for you").setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
+            .setCategory(Notification.CATEGORY_REMINDER).setContentTitle(title).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
             .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setTimeoutAfter(3*3600_000L)
             .setContentIntent(PendingIntent.getActivity(c,ID,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).build();
-        if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return;
-        c.getSystemService(NotificationManager.class).notify(ID,note);
-        p.edit().putString("last",day).apply();
+        if(Build.VERSION.SDK_INT>=33&&c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return false;
+        c.getSystemService(NotificationManager.class).notify(id,note);
+        return true;
     }
     @Override public void onReceive(Context context,Intent intent){
         Context c=context.getApplicationContext();
@@ -91,9 +129,11 @@ public final class Reminders extends BroadcastReceiver {
                 String action=intent.getAction();
                 if(!ROLL.equals(action)){
                     SharedPreferences p=prefs(c);
-                    if(p.getBoolean("on",false)&&allowed(c)){
-                        schedule(c,DAILY,p.getInt("minute",DEFAULT));
-                        if(DAILY.equals(action))deliver(c,intent.getLongExtra("due",0));
+                    if(p.getBoolean("on",false)){
+                        if(DAILY.equals(action)){
+                            try{deliver(c,intent.getLongExtra("due",0));}
+                            finally{schedule(c,DAILY,p.getInt("minute",DEFAULT));}
+                        }else schedule(c,DAILY,p.getInt("minute",DEFAULT));
                     }
                 }
                 if(!DAILY.equals(action))Widgets.update(c,new Intent());

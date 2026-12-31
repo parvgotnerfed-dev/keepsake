@@ -68,7 +68,7 @@ function header(){
  <div class="row">${(route==='home'?ib('search','find','Search journal'):route==='marks'?ib('search','find','Search milestones'):route==='todo'?ib('taskBin','trash','To-do bin'):'')+ib('unlock','lock','Vault')+soundButton()}</div>`;
 }
 function nav(){
- $('nav').innerHTML=[['home','book','Journal'],['stats','stats','Insights'],['marks','flag','Milestones'],['todo','todo','To-do'],['settings','settings','Settings']].map(([key,k,label])=>
+ $('nav').innerHTML=[['home','book','Journal'],['marks','flag','Milestones'],['stats','stats','Insights'],['todo','todo','To-do'],['settings','settings','Settings']].map(([key,k,label])=>
  btn('go',icon(k,23)+label,'','tab '+((route===key||(route==='markSearch'&&key==='marks')||(route==='core'&&key==='stats'))?'on':''),key)).join('');
 
 }
