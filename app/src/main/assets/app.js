@@ -49,7 +49,7 @@ window.addEventListener('unhandledrejection',e=>say(e.reason.message));
 const colors=i=>{
  const s=skins[i];
  return ['bg','paper','ink','accent','tint','line','dim','head','font'].map((k,j)=>'--'+k+':'+s[j+1]).join(';')+
- ';--radius:'+ [22,23,18,2,18,2,31,18,10,8,0,14][i]+'px;--contrast:'+(i===3||i===4?'#161427':'white');
+ ';--radius:'+ [22,23,18,2,18,2,31,18,10,8,0,2,26][i]+'px;--contrast:'+(i===3||i===4?'#161427':'white');
 };
 function appearance(){
  if(!skins[pref.skin])pref.skin=0;
@@ -65,7 +65,7 @@ function appearance(){
 async function savePrefs(){stamp=await api('prefs',pref)}
 function header(){
  $('header').innerHTML=`<div class="brand">${token(5,pref.skin,37)}KeepSake</div>
- <div class="row">${ib('search','find','Search')+ib('unlock','lock','Vault')+soundButton()}</div>`;
+ <div class="row">${(route==='home'?ib('search','find','Search journal'):route==='todo'?ib('taskBin','trash','To-do bin'):'')+ib('unlock','lock','Vault')+soundButton()}</div>`;
 }
 function nav(){
  $('nav').innerHTML=[['home','book','Journal'],['stats','stats','Insights'],['new','pen','My Day'],['todo','todo','To-do'],['settings','settings','Settings']].map(([key,k,label])=>key==='new'?ib('new','pen','Write in My Day','','primary circle'):

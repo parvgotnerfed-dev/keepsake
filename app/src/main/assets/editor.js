@@ -83,6 +83,7 @@ async function edit(id,day=stamp.today,milestone=false){
  <div class="folio">${icon(page.milestone?'flag':'pen',18)}
  <b>${page.milestone?'Milestone':'My day'}</b><i></i><time>${fmt(page.day,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</time></div>
  <textarea rows="1" id="pageTitle" placeholder="${page.milestone?'Milestone title':'Title'}" maxlength="240" aria-label="Page title" autocomplete="off" enterkeyhint="next">${esc(page.title)}</textarea>
+ ${page.milestone?'':'<div class="journal-rule"></div>'}
  <div id="writing" data-prompt="${page.milestone?'What made this moment special?':'A thought, a feeling, a little detail…'}" role="textbox" aria-label="Note" aria-multiline="true" contenteditable="true" spellcheck="true"></div>
  </div>${floatingTools()}`;
  const body=$('#writing');

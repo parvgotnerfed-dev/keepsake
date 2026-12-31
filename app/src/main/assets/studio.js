@@ -2,7 +2,7 @@
 let launcher=0;
 function gallery(studioTab){
  let choices;
- if(studioTab==='skins')choices=skins.map((s,i)=>skinPreview(i)).join('');
+ if(studioTab==='skins')choices=[0,1,2,12,3,11,4,5,6,7,8,9,10].map(skinPreview).join('');
  if(studioTab==='icons'){
   const items=covers.map(([name,bg,angle,paths],i)=>{
    const art=`<svg aria-hidden="true" class="cover" viewBox="0 0 108 108"><rect width="108" height="108" fill="${bg}"/><g transform="rotate(${angle} 54 54)">${paths.map(([fill,d])=>`<path fill="${fill}" d="${d}"/>`).join('')}</g></svg>`;

@@ -21,7 +21,7 @@ test('login, disconnect and server deletion require distinct confirmation',async
  const ui=bridge();
  ui.state={enabled:true,configured:true,linked:true,email:'<script>',status:'ok'};
  await ui.refreshAI();
- assert.match(ui.aiPanel(),/Delete server data/);assert.ok(!ui.aiPanel().includes('<script>'));
+ assert.match(ui.aiPanel(),/Manage connection/);ui.actions.aiManage();assert.match(ui.modalText,/Delete server data/);assert.ok(!ui.aiPanel().includes('<script>'));
  for(const [action,op] of [['aiSign','aiLogin'],['aiDisconnect','aiDisconnect'],['aiErase','aiErase']]){
    ui.actions[action]();
    assert.ok(!ui.calls.some(x=>x[0]===op));

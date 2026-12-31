@@ -246,6 +246,9 @@ public final class MainActivity extends ComponentActivity {
                     if(op.equals("prefs")||(op.equals("save")&&a.getJSONObject("page").optBoolean("milestone"))||deletedMilestone||
                             (op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         SyncManager.edited(MainActivity.this);
+                    else if(op.equals("save")||op.equals("delete")||op.equals("removePin")||op.equals("unlock")||
+                            (op.equals("mood")&&(a.has("tags")||a.has("rate"))))
+                        SyncManager.driveEdited(MainActivity.this);
                     if(op.equals("save")||op.equals("delete")||op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         Widgets.refresh(MainActivity.this);
                     reply(id,result,"");
@@ -313,7 +316,6 @@ public final class MainActivity extends ComponentActivity {
                     cancel("Choose your Google account again.");return;
                 }
                 if(op.equals("syncEnable")){
-                    if(AiSync.state(this).getBoolean("enabled")){cancel("Disconnect AI before Drive recovery.");return;}
                     if(!SyncManager.owner(this).isEmpty()&&!SyncManager.owner(this).equals(selected)){
                         cancel("This journal is linked to a different Google account. Sign in with the original account.");return;
                     }

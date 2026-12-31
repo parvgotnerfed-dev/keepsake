@@ -140,3 +140,4 @@ body.editor{overflow:hidden;overscroll-behavior:none}
 #brightness::-webkit-slider-thumb{-webkit-appearance:none;width:23px;height:23px;background:white;border:1px solid #0005;border-radius:50%;box-shadow:0 1px 4px #0004}
 #hex{font:14px Mono}
 @media(max-width:360px){#formatPanel .inline-tools{gap:5px}.inline-tools .circle{width:34px}}
+.journal-rule{height:1px;flex:none;background:currentColor;opacity:.22;margin:0 0 15px}

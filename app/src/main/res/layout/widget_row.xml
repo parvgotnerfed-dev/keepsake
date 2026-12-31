@@ -6,6 +6,8 @@
             android:scaleType="fitXY" android:src="@drawable/widget_backing" android:contentDescription="@null"/>
         <LinearLayout android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center_vertical" android:paddingHorizontal="6dp">
     <ImageView android:id="@+id/box" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null"/>
+    <ImageView android:id="@+id/priority" android:layout_width="10sp" android:layout_height="10sp"
+        android:layout_marginStart="10dp" android:visibility="gone" android:contentDescription="@null"/>
     <TextView android:id="@+id/label" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:textSize="15sp" android:paddingStart="10dp" android:ellipsize="end" android:maxLines="1"/>
         </LinearLayout>

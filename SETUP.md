@@ -2,8 +2,8 @@
 
 ## Use the GitHub release
 
-1. Export a local encrypted backup. Install KeepSake 4.3 over 4.2.2 without uninstalling. If Android reports a signature mismatch, stop and keep your installation. Existing Drive copies remain available, but 4.2.2 stops new Drive uploads and automatic Drive sync.
-2. To opt in, open Settings → Connect to AI (MCP) → Sign in with Google. Review what will be shared, including existing tasks and public milestone titles. Wait for Synced. The server operator and authorized apps can read the shared fields.
+1. Export a local encrypted backup. Install KeepSake 4.3.1 over 4.3 without uninstalling. Drive sync is optional and separate from MCP. Open Settings → Sync and Backup → Google sign-in to enable it.
+2. To opt in, open Settings → Connect to AI (MCP) → Sign in with Google. Review what will be shared, including existing tasks and public milestone titles. Tap the info icon next to Connected to check the last sync. The server operator and authorized apps can read the shared fields.
 3. Follow the guide after sync, or tap **Set up ChatGPT or Claude** to reopen it. In your AI app, add `https://keepsake-mcp.parvgotnerfed.workers.dev/mcp` with OAuth and automatic client registration. Use the same Google account. Try a fictional task and check it on your phone. See section 7 for more tests.
 
 The GitHub APK already has the Worker address. The release package and signing certificate are unchanged. No new Google registration is needed per version. The following setup is for developers running a separate server. Never share credentials or include secrets in source, screenshots, logs or the APK.

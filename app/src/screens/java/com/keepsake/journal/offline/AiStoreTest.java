@@ -33,6 +33,45 @@ public class AiStoreTest {
             assertEquals("CANARY milestone detail",j.open(id,false).getString("plain"));
         }
     }
+    @Test public void prioritySurvivesDriveRecordAndBothDeletionPaths()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();
+        try(Journal j=new Journal(c,false)){
+            String day=j.clock().getString("today"),id=Journal.uuid();
+            JSONObject args=new JSONObject().put("day",day).put("id",id);
+            j.tasks.insert(id,args.put("label","Study").put("priority","HIGH"));
+            j.tasks.change(args.put("op","edit").put("previous","Study").put("oldPriority","HIGH")
+                .put("priority","URGENT").put("label","Review"));
+            SyncStore drive=new SyncStore(j);
+            SyncVersion v=drive.local().get("t"+id);
+            java.io.File f=java.io.File.createTempFile("rec",".zip",c.getCacheDir());
+            drive.pack(v,f);
+            SyncStore.Incoming record=new SyncStore.Incoming(v,f,c.getCacheDir());
+            assertEquals("URGENT",record.h.getJSONObject("task").getString("priority"));
+            f.delete();
+            AiStore store=new AiStore(j);
+            j.tasks.change(args.put("op","remove"));
+            assertEquals("URGENT",store.recovery().getJSONArray("trash").getJSONObject(0).getString("priority"));
+            JSONObject restore=new JSONObject().put("choice","restore").put("k","todo:"+id);
+            store.resolve(restore);
+            JSONObject first=store.batch();
+            JSONArray sent=first.getJSONArray("changes"),replies=new JSONArray();
+            JSONObject task=null;
+            for(int i=0;i<sent.length();i++){
+                JSONObject row=new JSONObject(sent.getJSONObject(i).toString()).put("rev",i+1);
+                replies.put(row);
+                if(row.getString("id").equals(id))task=row;
+            }
+            store.merge(first,new JSONObject().put("items",replies).put("replies",replies));
+            assertEquals("URGENT",task.getString("priority"));
+            task.put("rev",10).put("priority","LOW").put("deleted",true);
+            store.merge(store.batch(),new JSONObject().put("items",new JSONArray().put(task)).put("replies",new JSONArray()));
+            JSONObject removed=store.recovery().getJSONArray("trash").getJSONObject(0);
+            assertEquals("LOW",removed.getString("priority"));
+            assertEquals(day,removed.getString("day"));
+            store.resolve(restore);
+            assertEquals("LOW",j.tasks.change(args.put("op","list")).getJSONObject(0).getString("priority"));
+        }
+    }
     @Test public void bothVersionsSurviveEditVersusDelete()throws Exception{
         Context c=RuntimeEnvironment.getApplication();
         try(Journal j=new Journal(c,false)){

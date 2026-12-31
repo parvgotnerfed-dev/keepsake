@@ -69,10 +69,19 @@ async function route(r,e) {
     e.ANDROID_AUDIENCE?.endsWith('.apps.googleusercontent.com') && e.GOOGLE_CLIENT_SECRET,
     503,'configuration_required')
   check(u.origin===base && u.protocol==='https:' && !base.includes('REPLACE'),403,'invalid_host')
-  if((path==='/icon.png'||path==='/favicon.ico')&&['GET','HEAD'].includes(r.method)){
+  if(path==='/'&&['GET','HEAD'].includes(r.method)){
+    const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>KeepSake</title><link rel="icon" type="image/png" sizes="128x128" href="/icon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:title" content="KeepSake">
+    <meta property="og:image" content="${base}/icon.png"><meta name="theme-color" content="#b53854">
+    <main><img src="/icon.png" width="80" height="80" alt=""><h1>KeepSake</h1>
+    <p>Use <code>${resource}</code> as your connector URL. Sign in with the Google account you connected in KeepSake.</p></main></html>`
+    return new Response(r.method==='HEAD'?null:page,{headers:{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'none'; img-src 'self'; frame-ancestors 'none'"}})
+  }
+  if(['/icon.png','/favicon.ico','/favicon.png','/apple-touch-icon.png','/logo.png'].includes(path)&&['GET','HEAD'].includes(r.method)){
     const bytes=Uint8Array.from(atob(iconPNG),c=>c.charCodeAt(0))
     return new Response(r.method==='HEAD'?null:bytes,{headers:{'content-type':'image/png',
-      'content-length':String(bytes.length),'cache-control':'public, max-age=86400','x-content-type-options':'nosniff'}})
+      'access-control-allow-origin':'*','cross-origin-resource-policy':'cross-origin','content-length':String(bytes.length),'cache-control':'public, max-age=86400','x-content-type-options':'nosniff'}})
   }
   const q=Object.fromEntries(u.searchParams)
   const approved=uri=>typeof uri==='string' && uri.startsWith('https://') && !uri.includes('#') && e.REDIRECTS.split(',').includes(uri)
@@ -180,8 +189,20 @@ async function route(r,e) {
       check(!version||['2025-11-25','2025-06-18','2025-03-26'].includes(version))
     }
     const result=await send(e,owner,{op,key,body:await input(r)})
+    // Old clients reject new skin IDs. Deliver a compatible fallback to them.
+    if(op==='sync'&&r.headers.get('X-KeepSake-Format')!=='2'){
+      for(const row of [...result.items,...result.replies])
+        if(row.kind==='setting'&&row.id==='skin'&&row.value===12)row.value=1
+    }
     if(op==='mcp'&&result?.result?.serverInfo){
+      result.result.serverInfo.title='KeepSake'
+      result.result.serverInfo.websiteUrl=base+'/'
+      result.result.serverInfo.version='4.3.1'
       result.result.serverInfo.icons=[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}]
+    }
+    if(op==='mcp'&&result?.result?.tools){
+      const icons=[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}]
+      result.result.tools=result.result.tools.map(tool=>({...tool,icons}))
     }
     return result===null?new Response(null,{status:202}):json(result)
   }

@@ -4,7 +4,7 @@ import java.util.*;
 
 /** The only column and field projection permitted for AI. No page body, search or media. */
 final class AiPolicy {
-    static final String TASKS="SELECT id,day,label,done FROM tasks";
+    static final String TASKS="SELECT id,day,label,done,priority FROM tasks";
     static final String PUBLIC="SELECT id,day,summary FROM pages WHERE hidden=0 AND core=2";
     static final String[] DISPLAY={"lite","skin"};
 
@@ -16,6 +16,10 @@ final class AiPolicy {
                 out.put("day",text(fields.get("day"),10));
                 out.put("label",text(fields.get("label"),500));
                 out.put("done",flag(fields.get("done")));
+                Object priority=fields.get("priority");
+                if(priority==null)priority="";
+                if(!Arrays.asList("","URGENT","HIGH","MEDIUM","LOW").contains(priority))throw new IllegalArgumentException();
+                out.put("priority",priority);
                 break;
             case "milestone":
                 out.put("day",text(fields.get("day"),10));
@@ -24,7 +28,7 @@ final class AiPolicy {
             case "setting":
                 Object value=fields.get("value");
                 if(id.equals("lite"))out.put("value",flag(value));
-                else if(id.equals("skin")&&value instanceof Integer&&(int)value>=0&&(int)value<12)out.put("value",value);
+                else if(id.equals("skin")&&value instanceof Integer&&(int)value>=0&&(int)value<13)out.put("value",value);
                 else throw new IllegalArgumentException();
                 return out;
             default:throw new IllegalArgumentException();

@@ -19,8 +19,9 @@ final class Skin {
         {"#f3ecff", "#fcf9ff", "#452e62", "#7545ad", "#e5d5ff", "#c6a7ed", "#765c8d", "lora", "nunito"},
         {"#f9e3d0", "#fff4e7", "#5b2e24", "#9c3f29", "#f5c4a5", "#d59a7c", "#875344", "fraunces", "space-grotesk"},
         {"#dce7e8", "#f2f7f7", "#213942", "#315e6e", "#c1d8dc", "#97b3bc", "#526e79", "lora", "dm-sans"},
-        {"#fff1bd", "#fffbe3", "#362544", "#66358e", "#edcbfc", "#422950", "#664975", "dm-mono", "dm-mono"},
-        {"#e4ecdc", "#fafbec", "#244435", "#306345", "#c4debd", "#95b798", "#4c6b58", "playfair-display", "lora"},
+        {"#fff1bd", "#fffbe3", "#202f31", "#11615b", "#aee4ca", "#28413e", "#4c6159", "dm-mono", "dm-mono"},
+        {"#ffffff", "#ffffff", "#151515", "#181818", "#f2f2f2", "#dedede", "#616161", "dm-sans", "dm-sans"},
+        {"#fff5f7", "#fffdfc", "#59354c", "#a43b63", "#ffdfeb", "#f2bdce", "#80586b", "fraunces", "nunito"},
     };
     final Context c;
     final int bg,paper,ink,accent,tint,line,dim,contrast,radius;
@@ -36,7 +37,7 @@ final class Skin {
         accent=Color.parseColor(p[3]);tint=Color.parseColor(p[4]);line=Color.parseColor(p[5]);
         dim=Color.parseColor(p[6]);dark=i==3||i==4;
         contrast=dark?0xff161427:Color.WHITE;
-        radius=new int[]{22,23,18,2,18,2,31,18,10,8,0,14}[i];
+        radius=new int[]{22,23,18,2,18,2,31,18,10,8,0,2,26}[i];
         title=Typeface.createFromAsset(c.getAssets(),"fonts/"+p[7]+".ttf");
         body=Typeface.createFromAsset(c.getAssets(),"fonts/"+p[8]+".ttf");
     }

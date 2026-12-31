@@ -1,6 +1,8 @@
-# KeepSake MCP development notes
+# KeepSake 4.3.1
 
-## Version 4.2.2
+Drive sync requires explicit Google sign-in or Turn on sync. It uses the private Drive folder separately from MCP. MCP can exchange task priorities, including an empty priority to clear it. The bin keeps the task date, priority and local deletion time. Older deleted records have no deletion timestamp.
+
+## Historical notes for 4.2.2
 
 The regular Android release uses version code 16, the original app ID, the existing GitHub release certificate and the existing Google audience. Only the public Worker URL and public client ID are built into the app. The server is deployed separately from the mcp-server branch. Both live OAuth discovery URLs returned metadata. Live Google sign-in, account sync, physical upgrades, AI clients and server erasure still need verification. Local checks passed for 10 Node tests, 12 Android JVM tests and the SQL privacy check. GitHub Actions runs release lint and the Android and interface tests before publication.
 

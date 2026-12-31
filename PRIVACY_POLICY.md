@@ -1,6 +1,6 @@
 # KeepSake Privacy Policy
 
-Effective 30 December 2026 · Android package `com.keepsake.journal.offline`
+Effective 31 December 2026 · Android package `com.keepsake.journal.offline`
 
 KeepSake is an offline journal. You can write, use the vault, customize the app and view insights without an account. The developer does not operate a server that receives your journal. KeepSake has no advertising, analytics or tracking SDKs.
 
@@ -30,17 +30,21 @@ Importing, playing or opening files and creating or restoring a backup can produ
 
 The connection is off by default. Opening this setting does not contact a server. If you enable it, Android Credential Manager asks you to choose a Google account. The configured Worker verifies a Google ID token and uses a pseudonymous identifier derived from the Google account subject. The phone keeps the selected email and account binding locally. A separate session credential is encrypted using Android Keystore. The AI app uses a separate Google sign-in and consent screen.
 
-The phone shares to-do text, dates and completion, public milestone titles and dates, Lite mode and skin index, plus record IDs, revisions and deletion markers. Journal pages, milestone bodies, vault entries, moods, tags, attachments and other preferences do not sync. Text you put in shared titles or tasks is shared even if sensitive. Only use a server and clients you trust. The server operator and authorized clients can read synced fields. These fields are not end-to-end encrypted. Client conversations and copies follow each client’s policies.
+The phone shares to-do text, dates, priorities and completion, public milestone titles and dates, Lite mode and skin index, plus record IDs, revisions and deletion markers. Journal pages, milestone bodies, vault entries, moods, tags, attachments and other preferences are never sent to the AI service. Text you put in shared titles or tasks is shared even if sensitive. Only use a server and clients you trust. The server operator and authorized clients can read synced fields. These fields are not end-to-end encrypted. Client conversations and copies follow each client’s policies.
 
 While connected, the phone checks for changes when opened, on changes and periodically while in use. Widget changes can trigger a check. Disconnect stops phone sync and attempts to revoke all linked sessions. If offline, reconnect and disconnect online to finish revocation. A request already sent may complete. Disconnecting retains the server copy. An explicit Delete server data request requires confirmation and a fresh Google sign-in. It clears the active account database, including shared trash and sessions. KeepSake offers no undo. Cloudflare may retain provider recovery history for up to 30 days. Other clients, previous exports, older Drive copies and local records are unaffected. Reconnecting can upload current allowed items again.
 
-## Backups and older Google Drive copies
+## Optional Google Drive sync and backups
 
-Use a local destination for encrypted exports. This build disables automatic Drive sync and Drive uploads. Google Drive recovery can read an older private app folder with the drive.appdata permission when you request recovery. That Google permission also supports writes, but this build only performs reads. Older app versions on other devices may still upload independently. Signing out of Drive recovery does not disconnect AI. See the [Google Privacy Policy](https://policies.google.com/privacy) and [Google Account connections](https://myaccount.google.com/connections).
+Open Settings → Sync and Backup → Google sign-in to enable automatic sync. KeepSake uses the drive.appdata permission to read, write and remove superseded records in its private folder on the Google Drive account you select. It cannot browse your other Drive files. Edits and deletions can sync in the background and across devices. Sign out to stop future sync on this device. Existing copies remain in Drive.
+
+Synced records include journal pages, milestones, attachments, to-dos and priorities, preferences and vault data. The vault keeps its PIN encryption. Ordinary entries rely on Google account security and do not use the separate export passphrase. Drive sync does not grant the AI service access to your journal or Drive. If you enable both services, shared fields like to-dos can pass between them through your phone. Each connection can be turned off independently.
+
+Encrypted exports use a separate passphrase. Keep a local copy for recovery. See the [Google Privacy Policy](https://policies.google.com/privacy) and [Google Account connections](https://myaccount.google.com/connections).
 
 ## Retention and deletion
 
-Tasks and public milestones moved to trash are recoverable from Settings → Connect to AI (MCP) → Recovery, including while disconnected. Deleted milestone notes and files stay local. Conflict history stays on the device. Ordinary journal and vault deletion still permanently removes the local entry and its attachments. Earlier backups are independent. Restoring a snapshot replaces the current journal and pauses AI. Local task trash and conflict history are separate from exports. Clearing app storage or uninstalling can permanently destroy unsaved or unexported data.
+Tasks and public milestones moved to trash are recoverable from Settings → Connect to AI (MCP) → Recovery, including while disconnected. Use the bin in To-do to restore a task. Deleted milestone details remain excluded from AI. Conflict history stays on the device. Ordinary journal and vault deletion still permanently removes the local entry and its attachments. Earlier backups are independent. Restoring a snapshot replaces the current journal and pauses Drive and AI sync. Local task trash and conflict history are separate from exports. Clearing app storage or uninstalling can permanently destroy unsaved or unexported data.
 
 ## Your choices and questions
 

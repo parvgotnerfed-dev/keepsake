@@ -8,7 +8,8 @@ export function requireThat(ok, status=400, code='invalid_request') {
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const integer = {type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}
 const boolean = {type:'boolean'}
-const skin = {...integer,maximum:11}
+const skin = {...integer,maximum:12,description:'0 Strawberry, 1 Ribbon, 2 Matcha, 3 AMOLED, 4 Midnight, 5 Parchment, 6 Cloud, 7 Lavender, 8 Terracotta, 9 Rain, 10 Retro Pixel, 11 Minimal White, 12 Sugar Rainbow'}
+const priority={type:'string',enum:['URGENT','HIGH','MEDIUM','LOW',''],description:'Use an empty string to clear priority. Omit it to keep the current priority.'}
 const id = {type:'string',pattern:uuid.source}
 const day = {type:'string',pattern:'^[0-9]{4}-[0-9]{2}-[0-9]{2}$',format:'date'}
 const label = {type:'string',minLength:1,maxLength:500}
@@ -24,13 +25,14 @@ function check(s,a) {
     const p=s.properties[key]
     if(p.type==='integer') requireThat(Number.isSafeInteger(v)&&v>=p.minimum&&v<=p.maximum)
     else requireThat(typeof v===p.type)
+    if(p.enum)requireThat(p.enum.includes(v))
     if(p.pattern) requireThat(new RegExp(p.pattern).test(v))
     if(p.maxLength) requireThat(v.trim().length && v.length<=p.maxLength && !v.includes('\0'))
     if(p.format==='date') requireThat(Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v)
   }
 }
 const fields={
-  todo:{id,day,label,done:boolean,deleted:boolean},
+  todo:{id,day,label,done:boolean,deleted:boolean,priority},
   milestone:{id,day,title,deleted:boolean}
 }
 export function clean(row) {
@@ -39,6 +41,7 @@ export function clean(row) {
   requireThat(setting || kind==='todo' || kind==='milestone')
   if(setting) requireThat(row.id==='lite'||row.id==='skin')
   const props=setting?{id:{type:'string'},value:row.id==='lite'?boolean:skin}:fields[kind]
+  if(kind==='todo'&&!Object.hasOwn(row,'priority'))row={...row,priority:''}
   check(schema({kind:{type:'string'},...props,rev:integer}),row)
   const out={kind}
   for(const k of Object.keys(props)) out[k]=row[k]
@@ -53,8 +56,8 @@ function tool(name,description,props,required,readOnly=false,destructive=false) 
 for(const kind of ['todo','milestone']) {
   tool('list_'+kind+'s','List '+kind+'s by revision. Optionally filter by day or request the trash with deleted=true.',{day,deleted:boolean,cursor},[],true)
 }
-tool('add_todo','Add a task on a calendar date.',{day,label})
-tool('edit_todo','Change task text or date using its current revision.',{id,rev:integer,label,day},['id','rev'])
+tool('add_todo','Add a dated task with optional priority.',{day,label,priority},['day','label'])
+tool('edit_todo','Change task text, date or priority using its current revision.',{id,rev:integer,label,day,priority},['id','rev'])
 tool('complete_todo','Mark a task complete, or reopen it with done=false.',{id,rev:integer,done:boolean},['id','rev'])
 tool('delete_todo','Move this task to recoverable trash.',{id,rev:integer},undefined,false,true)
 tool('restore_todo','Restore a task from the trash.',{id,rev:integer})
@@ -93,6 +96,8 @@ export class Records {
     requireThat(a && Object.keys(a).sort().join(',')==='after,changes' && Number.isSafeInteger(a.after) && a.after>=0 && Array.isArray(a.changes) && a.changes.length<=50)
     const replies=a.changes.map(input=>{
       const row=clean(input)
+      // Old phones omit priority. A label or completion change must not clear it.
+      if(row.kind==='todo'&&!Object.hasOwn(input,'priority'))row.priority=this.read('todo',row.id)?.priority??''
       try {return this.write(row)}
       catch(e) {
         if(e.message!=='revision_conflict')throw e
@@ -123,7 +128,7 @@ export class Records {
     requireThat(args.rev===old.rev,409,'revision_conflict')
     requireThat(old.deleted===(name==='restore_todo'),409,'wrong_trash_state')
     if(name==='edit_todo') {
-      requireThat('day' in args||'label' in args)
+      requireThat('day' in args||'label' in args||'priority' in args)
       return this.write({...old,...args})
     }
     return this.write({...old,...(name==='complete_todo'?{done:args.done??true}:{deleted:name==='delete_todo'})})

@@ -59,6 +59,54 @@ final class SyncStore {
                 throw new SyncManager.Retry();
         }
     }
+    private static void write(ZipOutputStream z,String name,byte[] bytes)throws IOException {
+        z.putNextEntry(new ZipEntry(name));z.write(bytes);z.closeEntry();
+    }
+    private static void write(ZipOutputStream z,String name,File file)throws IOException {
+        z.putNextEntry(new ZipEntry(name));
+        try(InputStream in=new FileInputStream(file)){Archive.copy(in,z);}
+        z.closeEntry();
+    }
+    void pack(SyncVersion v,File dest)throws Exception {
+        check(v.key,v);
+        try(ZipOutputStream z=new ZipOutputStream(new BufferedOutputStream(new FileOutputStream(dest)))){
+            JSONObject h=new JSONObject().put("name",v.name());
+            byte[] body=null;
+            String key=v.key,id=key.substring(1);
+            List<String> files=new ArrayList<>();
+            File dir=j.folder();
+            if(!v.deleted){
+                if(key.equals("vault")){
+                    h.put("salt",j.get("salt")).put("check",j.get("check"));
+                }else if(key.equals("prefs")){
+                    h.put("prefs",j.prefs());
+                    if(new File(dir,"wall.jpg").isFile())files.add("wall.jpg");
+                }else if(key.startsWith("t")){
+                    try(Cursor c=db.rawQuery("SELECT id,day,label,done,priority FROM tasks WHERE id=?",new String[]{id})){
+                        if(!c.moveToFirst())throw new IOException();
+                        h.put("task",Tasks.row(c));
+                    }
+                }else{
+                    try(Cursor c=db.rawQuery("SELECT hidden,body,core FROM pages WHERE id=?",new String[]{id})){
+                        if(!c.moveToFirst())throw new IOException();
+                        h.put("hidden",c.getInt(0)==1).put("trashed",c.getInt(2)==-2);body=c.getBlob(1);
+                        if(c.getInt(0)==1)h.put("salt",j.get("salt"));
+                    }
+                    try(Cursor c=db.rawQuery("SELECT id FROM files WHERE owner=?",new String[]{id})){
+                        while(c.moveToNext()){
+                            String mid=Journal.checked(c.getString(0));files.add(mid);
+                            if(new File(dir,mid+".thumb").isFile())files.add(mid+".thumb");
+                        }
+                    }
+                }
+            }
+            write(z,"info",h.toString().getBytes(StandardCharsets.UTF_8));
+            if(body!=null)write(z,"body",body);
+            z.setLevel(0);
+            for(String name:files)write(z,name,new File(dir,name));
+            write(z,"end",new byte[0]);
+        }
+    }
     private static byte[] read(ZipInputStream z,String name)throws IOException {
         ZipEntry item=z.getNextEntry();
         if(item==null||!item.getName().equals(name))throw new IOException("Incomplete sync record.");
@@ -115,8 +163,12 @@ final class SyncStore {
             }else if(key.equals("prefs")){
                 j.set("prefs",v.deleted?"":in.h.getJSONObject("prefs").toString());
             }else if(key.startsWith("t")){
-                db.delete("tasks","id=?",new String[]{id});
-                if(!v.deleted)j.tasks.insert(id,in.h.getJSONObject("task"));
+                if(v.deleted)AiStore.trashTask(db,id,null);
+                else{
+                    db.delete("tasks","id=?",new String[]{id});
+                    j.tasks.insert(id,in.h.getJSONObject("task"));
+                    db.delete("ai_trash","id=?",new String[]{id});
+                }
             }else{
                 try(Cursor c=db.rawQuery("SELECT id FROM files WHERE owner=?",new String[]{id})){
                     while(c.moveToNext())removed.add(Journal.checked(c.getString(0)));
@@ -130,6 +182,7 @@ final class SyncStore {
                     JSONObject page=hidden?null:j.decode(in.body,false);
                     if(!hidden&&!id.equals(page.getString("id")))throw new IOException();
                     j.putPage(id,hidden,in.body,page);
+                    if(in.h.optBoolean("trashed"))db.execSQL("UPDATE pages SET core=-2 WHERE hidden=0 AND core=2 AND id=?",new Object[]{id});
                     for(String mid:in.media.keySet())if(!mid.endsWith(".thumb")){
                         db.execSQL("INSERT INTO files VALUES(?,?)",new Object[]{mid,id});
                         removed.remove(mid);

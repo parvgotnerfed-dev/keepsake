@@ -41,7 +41,7 @@ final class Archive {
                 try(Cursor c=j.db.rawQuery("SELECT id,hidden,body FROM pages",null)){
                     while(c.moveToNext())entry(zip,(c.getInt(1)==1?"locked/":"page/")+c.getString(0),c.getBlob(2));
                 }
-                try(Cursor c=j.db.rawQuery("SELECT id,day,label,done FROM tasks ORDER BY rowid",null)){
+                try(Cursor c=j.db.rawQuery("SELECT id,day,label,done,priority FROM tasks ORDER BY rowid",null)){
                     while(c.moveToNext())entry(zip,"task/"+c.getString(0),Tasks.row(c).toString().getBytes(StandardCharsets.UTF_8));
                 }
                 zip.setLevel(0);

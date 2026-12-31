@@ -1,18 +1,18 @@
 # KeepSake
 
-**Backup change in 4.2.2.** KeepSake stops automatic Drive sync and new Drive uploads. Existing Drive copies remain available for manual recovery. Save new journal changes with a local encrypted export. Install over the previous GitHub release without uninstalling.
+**New in 4.3.1** — Enable automatic Drive sync under Settings → Sync and Backup → Google sign-in. Tap the flag when adding a task or hold a task to edit its text and priority. The To-do bin restores deleted tasks to their original dates. AI clients can change priorities. Minimal White and Sugar Rainbow join the skin gallery.
 
 **Optional AI connection.** Open Settings → Connect to AI (MCP) and sign in first. After sync, follow the four steps or reopen **Set up ChatGPT or Claude** to copy the server URL. Use `https://keepsake-mcp.parvgotnerfed.workers.dev/mcp` in your AI app with the same account. Live Google sign-in and cross-device sync are still being tested. See [SETUP.md](SETUP.md).
 
-[Download KeepSake v4.3](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3/KeepSake-4.3.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake v4.3.1](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3.1/KeepSake-4.3.1.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
-A personal Android journal that opens directly to your day. Writing, daily to-dos, vault access, local backups, attachments, skins, sound, insights and quarterly stories work offline. Older Drive data can be recovered manually.
+A personal Android journal that opens directly to your day. Writing, daily to-dos, vault access, local backups, attachments, skins, sound, insights and quarterly stories work offline. Google Drive sync is optional.
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake v4.3 (17) |
+| App / version | KeepSake v4.3.1 (18) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
@@ -33,15 +33,15 @@ The padlock at the top opens your vault. Quarterly Wrapped lives in Insights. **
 
 Settings → Connect to AI (MCP) is optional and off by default. See [SETUP.md](SETUP.md) for the Worker, OAuth, client setup and tests. Only tasks, public milestone titles and dates, Lite mode and skin are shared. Local Recovery holds deleted items and competing edits. Journal and vault data never travel through MCP.
 
-Version 4.2.2 disables automatic Drive synchronization and encrypted Drive uploads. To transfer a journal, export a passphrase-protected file to local storage, copy it privately and verify it on a separate test device. Restoring replaces current data. Google Drive recovery can manually import missing records from old versions without uploading changes. Existing historical backups stay where they are.
+Drive sign-in enables two-way sync, including changes and deletions. Vault pages stay PIN-encrypted. Ordinary pages rely on Google account security. The AI connection has no Drive access. To keep an independent backup, save an encrypted export locally. Restoring replaces current data.
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3 uses the same signing certificate as v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3.1 uses the same signing certificate as v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake-4.3.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+3. Uninstall the old test build, install **KeepSake-4.3.1.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
 4. Verify your entries and open the vault with the original PIN. Version 4.2.2 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
@@ -68,7 +68,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake-4.3.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake-4.3.1.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 See [SETUP.md](SETUP.md) for the separate Worker web client, server secret, AI sign-in, account isolation and conflict tests.
 
@@ -103,7 +103,7 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 - **Voice notes** appear at the cursor. Tap the microphone once to record and again to finish. Tap the triangle to play or pause. Drag a waveform between words or set the cursor first, then tap the waveform and choose **Move to cursor**. Tap the waveform for removal and file options. Recordings made in this build use sampled sound levels. Older and imported clips have a decorative waveform. Older recordings appear at the end of the text until moved.
 - **Vault** uses the in-app padlock and a 6–16 digit PIN. Choose a long, unique PIN. After five incorrect PINs, the device waits one minute. Each further mistake doubles the delay up to 24 hours. A successful PIN resets the count. No pages are erased. Tap **Save → Protect with PIN** in any entry or milestone. When editing a private page, choose **Keep in vault** to save changes. **Remove PIN and move to Journal** asks for your current PIN again even in an unlocked session. **Settings → Preferences → Remove vault PIN** also requires the current PIN and an empty vault. The same vault PIN protects all private pages. Saving an existing public page privately moves it into the vault. Previous backups may still contain its original public copy. The journal, timeline, search, streaks and Wrapped exclude sealed pages. Moving one back restores its original eligibility. Save private edits before leaving the app. Backgrounding relocks the vault except during an active system picker request. PIN recovery is unavailable.
 - **To-do** keeps a separate list for each date, including future dates. Add with + or the keyboard, tap a task to cross it off, tap again to undo and use the bin to delete it. Journal and To-do remember dates separately while the app runs. **Insights** shows completed tasks divided by all tasks scheduled in the selected month, including future dates in that month. Deleting a task removes it from the calculation. Tasks are outside the vault and never affect journal streaks.
-- **Settings → Appearances** has twelve skin previews, six journal icons, three discreet launcher icons, thirteen built-in backgrounds including Still, and a custom photo option. Choosing a skin loads its matching backdrop. Pick a different backdrop afterwards. Android controls the final shape of the icon and might take a moment to refresh the launcher. The icon choice stays on this device. Appearances also includes **Lite / Reduce Motion**.
+- **Settings → Appearances** has thirteen skin previews, six journal icons, three discreet launcher icons, fourteen built-in backgrounds including Still, and a custom photo option. Choosing a skin loads its matching backdrop. Pick a different backdrop afterwards. Android controls the final shape of the icon and might take a moment to refresh the launcher. The icon choice stays on this device. Appearances also includes **Lite / Reduce Motion**.
 - **Music** is in the upper-right corner. Lo-fi, music box and piano play through in a changing order. Rain, fireplace and forest wind loop as continuous soundscapes. Use the same menu for pause, volume or silence.
 - **Journal → Add a milestone** starts a separate page on the chosen date. Give it a title and attach a photo with **+**. The first photo is the cover unless you select another. Find public milestones and earlier turning points in **Insights → Core Memories**. A completed quarter appears on the next quarter’s Insights screen when it has entries. Use **Insights → Core Memories → Wrapped** for the current quarter. Swipe cards and use the upper arrows to choose earlier quarters.
 
@@ -111,7 +111,7 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 
 Entries are saved explicitly. Ordinary text, tasks and the search index reside in private SQLite storage. A device screen lock is recommended. Vault bodies are encrypted and have no plaintext summaries. Each attachment and thumbnail has a random key stored with the owning page. File operations run off the UI thread. The feed fetches 12 rows at a time, photo previews are sampled to at most 720 pixels on the long side, and the wallpaper is sampled to 1440. The app uses lightweight CSS animation and no real-time blur. The local statistics pass reads compact summaries across the journal. Pages have an 850,000-byte serialized metadata limit, with file contents stored separately.
 
-**Settings → Sync and Backup → Encrypted backups → Export** writes an encrypted `.kps` file via Android’s picker. Your pages, vault, tasks, attachments, wallpaper and journal preferences are included. Both local exports and manual Drive snapshots use a separate passphrase of 12 or more characters. Encryption uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random salt and AES-256-GCM records. The record index is authenticated and a terminal record is required. The vault remains sealed inside the backup. Source documents, readable temporary files and ordinary page text have different protections from a sealed archive. See the privacy policy.
+**Settings → Sync and Backup → Encrypted backups → Export** writes an encrypted `.kps` file via Android’s picker. Your pages, vault, tasks, attachments, wallpaper and journal preferences are included. Local exports use a separate passphrase of 12 or more characters. Encryption uses PBKDF2-HMAC-SHA256 with 600,000 iterations, a random salt and AES-256-GCM records. The record index is authenticated and a terminal record is required. The vault remains sealed inside the backup. Source documents, readable temporary files and ordinary page text have different protections from a sealed archive. See the privacy policy.
 
 **Restore replaces all current journal data.** Export a separate known-good copy first. The app authenticates the archive before import, stages attachments in a fresh directory, and switches file generations in the SQLite transaction. Leave free space for the snapshot, temporary working files and extracted media. Keep an independent copy and both secrets. The developer cannot recover a lost PIN or passphrase.
 
@@ -127,6 +127,6 @@ Entries are saved explicitly. Ordinary text, tasks and the search index reside i
 
 Run `node tests/logic.test.js`. Use `./gradlew -PandroidScreens testDebugUnitTest` for the optional Robolectric widget and journal checks. For the optional interface suite install Python Playwright and a Chromium browser, set `CHROMIUM` to its executable if needed, then run `python3 tests/ui.py`. The browser test covers all skins, launcher choices, daily tasks, monthly totals, music rotation, responsive widths, formatting, undo and redo, voice placement, PIN prompts, milestones, timeline, Wrapped, search, vault navigation, the offline policy and settings. The simulated bridge is outside the APK.
 
-Before production release test changing icons and relaunching on different launchers, microphone permission denial and recording, large media, device rotation, short and long PINs, relocking, local export and restore, Drive consent and recovery on two devices. Profile startup and scrolling on a physical 2–3 GB device. A browser test cannot establish device performance.
+Before production release test changing icons and relaunching on different launchers, microphone permission denial and recording, large media, device rotation, short and long PINs, relocking, local export and restore, Drive consent and two-way sync on two devices. Profile startup and scrolling on a physical 2–3 GB device. A browser test cannot establish device performance.
 
 The bundled fonts retain their individual SIL Open Font License notices under `assets/fonts/` and in Settings. The local Vorbis audio includes three original instrumental pieces and three crossfaded ambient loops.

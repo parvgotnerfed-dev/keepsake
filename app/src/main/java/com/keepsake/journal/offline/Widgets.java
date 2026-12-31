@@ -46,6 +46,13 @@ public abstract class Widgets extends AppWidgetProvider {
             .setData(new Uri.Builder().scheme("keepsake").authority("widget").appendPath(""+id).appendPath(key).build());
         return PendingIntent.getBroadcast(c,id,data,FLAGS);
     }
+    static Bitmap dot(int color){
+        Bitmap image=Bitmap.createBitmap(48,48,Bitmap.Config.ARGB_8888);
+        Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(color);
+        new Canvas(image).drawCircle(24,24,24,paint);
+        return image;
+    }
     private static void update(Context c,Intent intent)throws Exception{
         AppWidgetManager manager=AppWidgetManager.getInstance(c);
         int[] todo=manager.getAppWidgetIds(new ComponentName(c,Todo.class));
@@ -154,8 +161,8 @@ public abstract class Widgets extends AppWidgetProvider {
         if(compact)heading=locked?"Unlock":size>0?size+" today":heading;
         v.setTextViewText(R.id.title,heading);
         v.setViewVisibility(R.id.rows,size>0&&!compact?View.VISIBLE:View.GONE);
-        v.setViewVisibility(R.id.prompt,size==0&&!compact&&(locked||!marks)?View.VISIBLE:View.GONE);
-        v.setTextViewText(R.id.empty,locked?"Unlock to manage "+noun:marks?"":"Add a task");
+        v.setViewVisibility(R.id.prompt,size==0&&!compact&&locked?View.VISIBLE:View.GONE);
+        v.setTextViewText(R.id.empty,locked?"Unlock to manage "+noun:"");
         v.setViewVisibility(R.id.more,size>count&&!compact?View.VISIBLE:View.GONE);
         if(compact)return v;
         if(size>count){
@@ -175,9 +182,15 @@ public abstract class Widgets extends AppWidgetProvider {
             android.text.SpannableString text=new android.text.SpannableString(label);
             if(!marks&&!shadow)text.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),0,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if(done)text.setSpan(new android.text.style.StrikethroughSpan(),0,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            String priority=marks?"":t.optString("priority");
+            int color=Tasks.color(priority);
+            if(color!=0){
+                row.setImageViewBitmap(R.id.priority,dot(color));
+                row.setViewVisibility(R.id.priority,View.VISIBLE);
+            }
             row.setTextViewText(R.id.label,text);
             row.setTextColor(R.id.label,shadow?Color.WHITE:s.ink);
-            row.setContentDescription(R.id.row,(marks?"Edit milestone ":done?"Reopen ":"Complete ")+label);
+            row.setContentDescription(R.id.row,(marks?"Edit milestone ":done?"Reopen ":"Complete ")+label+(color==0?"":", "+priority));
             Intent data=new Intent().putExtra("task",key).putExtra("day",date).putExtra("done",!done);
             row.setOnClickPendingIntent(R.id.row,marks?entry(c,type,id,key):command(c,id,TICK,key+done,data));
             v.addView(R.id.rows,row);

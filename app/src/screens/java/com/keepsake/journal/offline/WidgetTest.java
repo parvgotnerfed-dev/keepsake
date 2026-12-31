@@ -23,7 +23,7 @@ public class WidgetTest {
         Widgets.render(c,5,skin,true,"2026-12-29",tasks,0,3).reapply(c,root);
         assertNull(root.findViewById(R.id.label));
         assertEquals(View.VISIBLE,root.findViewById(R.id.empty).getVisibility());
-        for(int i=0;i<12;i++){
+        for(int i=0;i<13;i++){
             Skin.settings(c).edit().putInt("skin",i).apply();
             assertNotNull(new Skin(c).cover(v->{}));
         }
@@ -98,9 +98,13 @@ public class WidgetTest {
         Skin s=new Skin(c);
         String day="2026-12-30";
         JSONArray tasks=new JSONArray().put(new JSONObject().put("id",Journal.uuid()).put("label","Water plants").put("done",true));
+        tasks.getJSONObject(0).put("priority","HIGH");
+        View empty=Widgets.render(c,12,s,false,day,new JSONArray(),0,3).apply(c,new FrameLayout(c));
+        assertEquals(View.GONE,empty.findViewById(R.id.prompt).getVisibility());
         for(int opacity:new int[]{0,25,100}){
             c.getSharedPreferences("widget_pages",0).edit().putInt("opacity12",opacity).apply();
             View root=Widgets.render(c,12,s,false,day,tasks,0,3).apply(c,new FrameLayout(c));
+            assertEquals(View.VISIBLE,root.findViewById(R.id.priority).getVisibility());
             View backing=root.findViewById(R.id.backing);
             assertTrue(backing==null||backing.getVisibility()==View.GONE);
             TextView label=root.findViewById(R.id.label);

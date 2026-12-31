@@ -1,8 +1,8 @@
 # KeepSake Terms of Service
 
-Effective 29 December 2026 · Android package `com.keepsake.journal.offline`
+Effective 31 December 2026 · Android package `com.keepsake.journal.offline`
 
-These terms cover the KeepSake Android journal and optional Google sign-in, AI access and legacy Drive recovery. By using KeepSake, you agree to these terms. If you cannot agree, discontinue use. If you need permission from a parent or guardian to agree, obtain it before using the app.
+These terms cover the KeepSake Android journal and optional Google sign-in, AI access and automatic Google Drive sync. By using KeepSake, you agree to these terms. If you cannot agree, discontinue use. If you need permission from a parent or guardian to agree, obtain it before using the app.
 
 ## Your journal belongs to you
 
@@ -12,9 +12,9 @@ Use KeepSake lawfully. Do not use it to violate another person’s privacy, dist
 
 ## Access and backups
 
-Core journaling works offline. When you connect an AI client, it can read and change shared tasks, read and add public milestone titles and change selected display preferences. Review its actions. Only connect services you trust. Google, Cloudflare and any connected AI provider have their own terms and availability.
+Core journaling works offline. When you connect an AI client, it can read and change shared tasks and their priorities, read and add public milestone titles and change selected display preferences. Review its actions. Only connect services you trust. Google, Cloudflare and any connected AI provider have their own terms and availability.
 
-Changes may propagate to other devices. Review conflicts and recover deleted tasks and public milestones in Recovery. Delete server data permanently removes the active server copy. Local records stay in place. Other services and device copies are independent.
+When you enable Google Drive sync, journal data and attachments are copied to your Google account. Edits and deletions may propagate to other devices. Review conflicts and recover deleted tasks and public milestones in Recovery. Delete server data permanently removes the active server copy. Local records stay in place. Other services and device copies are independent.
 
 Manual encrypted backups remain separate. Restore replaces the journal, to-dos, attachments, preferences and vault on the receiving device. Verify a current local export before restoring.
 

@@ -18,6 +18,11 @@ final class AiStore {
         db.execSQL("CREATE TABLE IF NOT EXISTS ai_conflict(k TEXT PRIMARY KEY,v TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS ai_history(n INTEGER PRIMARY KEY AUTOINCREMENT,v TEXT NOT NULL)");
         db.execSQL("CREATE TABLE IF NOT EXISTS ai_trash(id TEXT PRIMARY KEY,day TEXT,label TEXT,done INTEGER)");
+        Tasks.addPriority(db,"ai_trash");
+        try(Cursor c=db.rawQuery("SELECT * FROM ai_trash LIMIT 0",null)){
+            if(c.getColumnIndex("removed")>=0)return;
+        }
+        db.execSQL("ALTER TABLE ai_trash ADD COLUMN removed INTEGER NOT NULL DEFAULT 0");
     }
     static void reset(SQLiteDatabase db){
         db.beginTransaction();
@@ -31,8 +36,11 @@ final class AiStore {
     static void trashTask(SQLiteDatabase db,String id,String day){
         db.beginTransaction();
         try{
-            db.execSQL("INSERT OR REPLACE INTO ai_trash SELECT id,day,label,done FROM tasks WHERE id=? AND day=?",new Object[]{id,day});
-            db.delete("tasks","id=? AND day=?",new String[]{id,day});
+            String where=day==null?"id=?":"id=? AND day=?";
+            String[] args=day==null?new String[]{id}:new String[]{id,day};
+            db.execSQL("INSERT OR REPLACE INTO ai_trash(id,day,label,done,priority,removed) SELECT id,day,label,done,priority,"+
+                    System.currentTimeMillis()+" FROM tasks WHERE "+where,args);
+            db.delete("tasks",where,args);
             db.setTransactionSuccessful();
         }finally{db.endTransaction();}
     }
@@ -46,7 +54,7 @@ final class AiStore {
         String kind=in.getString("kind"),id=in.getString("id");
         if(!kind.equals("setting"))Journal.checked(id);
         Map<String,Object> fields=new HashMap<>();
-        for(String k:new String[]{"day","label","title","done","deleted","value"})fields.put(k,in.opt(k));
+        for(String k:new String[]{"day","label","title","done","priority","deleted","value"})fields.put(k,in.opt(k));
         JSONObject row=new JSONObject(AiPolicy.project(kind,id,fields));
         return row.put("rev",in.optLong("rev",0));
     }
@@ -156,13 +164,16 @@ final class AiStore {
     private void apply(JSONObject r)throws Exception{
         String id=r.getString("id"),kind=r.getString("kind");
         if(kind.equals("setting")){
-            j.set("prefs",j.prefs().put(id,r.get("value")).toString());return;
+            JSONObject prefs=j.prefs().put(id,r.get("value"));
+            if(id.equals("skin")&&r.getInt("value")==12)prefs.put("bg",-1);
+            j.set("prefs",prefs.toString());return;
         }
         String day=r.getString("day");
         boolean deleted=r.getBoolean("deleted");
         if(kind.equals("todo")){
             if(deleted){
-                db.execSQL("INSERT OR REPLACE INTO ai_trash VALUES(?,?,?,?)",new Object[]{id,day,r.getString("label"),r.getBoolean("done")?1:0});
+                db.execSQL("INSERT OR REPLACE INTO ai_trash(id,day,label,done,priority,removed) VALUES(?,?,?,?,?,?)",
+                        new Object[]{id,day,r.getString("label"),r.getBoolean("done")?1:0,Tasks.priority(r),System.currentTimeMillis()});
                 db.delete("tasks","id=?",new String[]{id});
             }else{
                 db.delete("tasks","id=?",new String[]{id});j.tasks.insert(id,r);
@@ -192,8 +203,8 @@ final class AiStore {
     }
     JSONObject recovery()throws Exception{
         JSONArray trash=new JSONArray(),conflicts=new JSONArray();
-        try(Cursor c=db.rawQuery("SELECT id,day,label FROM ai_trash WHERE id NOT IN (SELECT id FROM tasks)",null)){
-            while(c.moveToNext())trash.put(new JSONObject().put("k","todo:"+c.getString(0)).put("day",c.getString(1)).put("label",c.getString(2)));
+        try(Cursor c=db.rawQuery("SELECT id,day,label,priority,removed FROM ai_trash WHERE id NOT IN (SELECT id FROM tasks) ORDER BY removed DESC,rowid DESC",null)){
+            while(c.moveToNext())trash.put(new JSONObject().put("k","todo:"+c.getString(0)).put("day",c.getString(1)).put("label",c.getString(2)).put("priority",c.getString(3)).put("removed",c.getLong(4)));
         }
         try(Cursor c=db.rawQuery("SELECT id,day,summary FROM pages WHERE hidden=0 AND core=-2",null)){
             while(c.moveToNext())trash.put(new JSONObject().put("k","milestone:"+c.getString(0)).put("day",c.getString(1))
@@ -229,7 +240,7 @@ final class AiStore {
             }else if(choice.equals("restore")){
                 String id=Journal.checked(k.substring(k.indexOf(':')+1));
                 if(k.startsWith("todo:")){
-                    db.execSQL("INSERT INTO tasks SELECT * FROM ai_trash WHERE id=?",new Object[]{id});
+                    db.execSQL("INSERT INTO tasks(id,day,label,done,priority) SELECT id,day,label,done,priority FROM ai_trash WHERE id=?",new Object[]{id});
                     db.delete("ai_trash","id=?",new String[]{id});
                 }else if(k.startsWith("milestone:"))
                     db.execSQL("UPDATE pages SET core=2 WHERE core=-2 AND hidden=0 AND id=?",new Object[]{id});

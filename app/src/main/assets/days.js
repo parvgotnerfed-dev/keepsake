@@ -59,10 +59,84 @@ actions.recent=async(_,button)=>{
  button.setAttribute('aria-expanded',String(!pref.folded));
  await savePrefs();
 };
+const priorities=['URGENT','HIGH','MEDIUM','LOW'];
+const priorityDot=p=>priorities.includes(p)?`<i class="priority ${p}" role="img" aria-label="${p} priority"></i>`:'';
+let draftPriorities={},taskList=[],hold;
+function priorityOptions(active){
+ return `<div class="levels">${[...priorities,''].map(p=>btn('level',priorityDot(p)+(p||'No priority'),'','',p,'aria-pressed="'+(p===active)+'"')).join('')}</div>`;
+}
+function priorityButton(){
+ const p=draftPriorities[selected('todo')];
+ return btn('pickPriority',priorityDot(p)||icon('flag',19),'','quiet circle','','aria-label="Choose priority'+(p?', '+p:'')+'"');
+}
+function taskSheet(item){
+ const day=selected('todo');
+ let level=(item?item.priority:draftPriorities[day])||'';
+ modal(item?'Edit to-do':'Priority',(item?`<textarea aria-label="Edit task" id="editTask" rows="3" maxlength="500">${esc(item.label)}</textarea><small>Priority</small>`:'')+
+   priorityOptions(level)+(item?btn('saveTask','Save changes','check','primary full'):''));
+ actions.level=p=>{
+   level=p;
+   if(item){$('.levels').outerHTML=priorityOptions(p);return}
+   draftPriorities[day]=p;dismiss();
+   $('#taskForm [data-act=pickPriority]').outerHTML=priorityButton();
+   $('#newTask').focus();
+ };
+ actions.saveTask=async()=>{
+   const label=$('#editTask').value.trim();
+   if(!label)return say('Enter a task.');
+   if(route!=='todo'||day!==selected('todo'))return dismiss();
+   await loadTasks('edit',{id:item.id,label,priority:level,previous:item.label,oldPriority:item.priority||''});
+   dismiss();
+ };
+}
+actions.pickPriority=()=>taskSheet(null);
+actions.taskBin=async()=>{
+ const data=await api('aiRecovery');
+ if(route!=='todo')return;
+ const items=data.trash.filter(x=>x.k.startsWith('todo:'));
+ modal('To-do bin',items.map(x=>`<div class="line bin-item">
+  <div class="grow"><b>${esc(x.label)}</b><small>${esc(fmt(x.day,{day:'numeric',month:'short',year:'numeric'}))}</small>
+  ${priorityDot(x.priority)?`<small class="bin-level">${priorityDot(x.priority)}${esc(x.priority)}</small>`:''}
+  ${x.removed?`<small>Deleted ${esc(new Date(x.removed).toLocaleDateString())}</small>`:''}</div>
+  ${btn('restoreTodo','Restore','undo','quiet',x.k)}</div>`).join('')||'<p>No deleted to-dos.</p>');
+ actions.restoreTodo=async k=>{
+   const t=items.find(x=>x.k===k);
+   await api('aiResolve',{choice:'restore',k});dismiss();
+   if(route==='todo')await setDay(t.day);
+   say('To-do restored');
+ };
+};
+function cancelHold(){if(hold)clearTimeout(hold.timer);hold=null}
+function openTask(label){
+ const item=taskList.find(t=>t.id===label.dataset.editId);
+ if(item&&label.isConnected&&$('#overlay').hidden)taskSheet(item);
+}
+document.addEventListener('pointerdown',e=>{
+ cancelHold();
+ const label=e.target.closest('[data-edit-id]');
+ if(!label||e.button!==0)return;
+ hold={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{cancelHold();openTask(label)},480)};
+});
+document.addEventListener('pointermove',e=>{
+ if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)cancelHold();
+});
+for(const event of ['pointerup','pointercancel','scroll'])window.addEventListener(event,cancelHold,true);
+window.addEventListener('blur',cancelHold);
+document.addEventListener('contextmenu',e=>{
+ const label=e.target.closest('[data-edit-id]');
+ if(label){e.preventDefault();cancelHold();openTask(label)}
+});
+document.addEventListener('keydown',e=>{
+ const label=e.target.closest('[data-edit-id]');
+ if(label&&e.key==='Enter'){e.preventDefault();openTask(label)}
+});
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-edit-id]')&&!$('#overlay').hidden){e.preventDefault();e.stopPropagation()}
+},true);
 function todoView(){
  return dateStrip('todo')+`<section class="card tasks">
  <form id="taskForm" class="row"><input id="newTask" class="grow" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Add a task…" aria-label="New task">
- <button class="circle primary" aria-label="Add task" type="submit">${icon('plus')}</button></form>
+ ${priorityButton()}<button class="circle primary" aria-label="Add task" type="submit">${icon('plus')}</button></form>
  <div id="tasks" aria-live="polite"></div></section>`;
 }
 let draftTasks={};
@@ -70,19 +144,22 @@ async function loadTasks(op='list',extra={}){
  const day=selected('todo'),rev=++taskRevision;
  const input=$('#newTask');
  if(op==='list'){
+   $('#taskForm [data-act=pickPriority]').outerHTML=priorityButton();
    input.value=draftTasks[day]||'';
    input.oninput=()=>{draftTasks[day]=input.value};
    $('#tasks').replaceChildren();
  }
  const list=await api('tasks',{op,day,...extra});
  if(op==='add'&&draftTasks[day]?.trim()===extra.label){
-   delete draftTasks[day];
+   delete draftTasks[day];delete draftPriorities[day];
    if(route==='todo'&&day===selected('todo'))$('#newTask').value='';
  }
  if(rev!==taskRevision||route!=='todo'||day!==selected('todo'))return;
+ taskList=list;
+ if(op==='add')$('#taskForm [data-act=pickPriority]').outerHTML=priorityButton();
  $('#tasks').innerHTML=list.map(t=>`<div class="item row">
- <label class="row grow"><input type="checkbox" data-task="${esc(t.id)}" ${t.done?'checked':''}>
- <span>${esc(t.label)}</span></label>
+ <label class="row grow" data-edit-id="${esc(t.id)}" title="Hold to edit"><input type="checkbox" data-task="${esc(t.id)}" ${t.done?'checked':''}>
+ ${priorityDot(t.priority)}<span>${esc(t.label)}</span></label>
  ${ib('removeTask','trash','Delete '+t.label,t.id,'quiet circle')}</div>`).join('');
 }
 document.addEventListener('submit',async e=>{
@@ -91,7 +168,7 @@ document.addEventListener('submit',async e=>{
  const input=$('#newTask'),label=input.value.trim();
  if(!label||e.target.dataset.busy)return;
  e.target.dataset.busy='1';
- try{await loadTasks('add',{label})}
+ try{await loadTasks('add',{label,priority:draftPriorities[selected('todo')]||''})}
  catch(err){say(err.message)}
  finally{delete e.target.dataset.busy}
 });

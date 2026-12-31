@@ -8,7 +8,7 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
- if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,serverUrl:'https://worker.example/mcp',email:'reader@example.com',guideShown:!!window.shown,status:window.aiOn?(window.synced?'ok':'pending'):'off'};
+ if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,serverUrl:'https://worker.example/mcp',email:'reader@example.com',guideShown:!!window.shown,last:window.synced?Date.now():0,status:window.aiOn?(window.synced?'ok':'pending'):'off'};
  if(op==='aiRecovery')r={trash:window.restored?[]:[{label:'Read <script>',k:'todo:1',day:'2026-12-28'}],conflicts:window.resolved?[]:[{k:'setting:lite',local:{kind:'setting',id:'lite',value:false},remote:{kind:'setting',id:'lite',rev:1,value:true}}]};
  if(op==='aiResolve'){if(a.choice==='restore')window.restored=true;else window.resolved=a.choice}
  if(op==='aiGuideShown')window.shown=true;
@@ -43,7 +43,8 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  if(op==='clock')r=clock;
  if(op==='icon')r=a.index;
  if(op==='tasks'){
-    if(a.op==='add')todos.push({id:String(id),label:a.label,day:a.day,done:false});
+    if(a.op==='add')todos.push({id:String(id),label:a.label,day:a.day,done:false,priority:a.priority});
+    if(a.op==='edit')Object.assign(todos.find(x=>x.id===a.id),{label:a.label,priority:a.priority});
     if(a.op==='tick')todos.find(x=>x.id===a.id).done=a.done;
     if(a.op==='remove')todos.splice(todos.findIndex(x=>x.id===a.id),1);
     r=todos.filter(x=>x.day===a.day);
@@ -251,14 +252,23 @@ with sync_playwright() as pw:
     assert pg.locator('.memory').count()==2
     act('new');assert pg.input_value('#pageTitle')=='A little joy';act('leave')
     act('go','todo')
+    assert pg.locator('header [data-act=search]').count()==0
+    act('taskBin');assert 'Read <script>' in pg.inner_text('#overlay');act('dismiss')
+    act('pickPriority');act('level','HIGH')
     for item in ('Finish my book','Buy flowers','Water the plants'):
         pg.fill('#newTask',item);pg.press('#newTask','Enter');pg.wait_for_timeout(45)
+    assert pg.locator('#tasks .HIGH').count()==1
+    bounds=pg.locator('#tasks label span').first.bounding_box()
+    pg.mouse.move(bounds['x']+8,bounds['y']+6);pg.mouse.down();pg.wait_for_timeout(570);pg.mouse.up()
+    pg.fill('#editTask','Finish my book today');act('level','URGENT');snap('priority');act('saveTask')
+    assert pg.locator('#tasks .URGENT').count()==1 and 'today' in pg.inner_text('#tasks')
+    assert not pg.locator('input[data-task]').first.is_checked()
     pg.locator('input[data-task]').first.check()
     assert pg.locator('#tasks label span').first.evaluate('el=>getComputedStyle(el).textDecorationLine')=='line-through'
     snap('tasks');check();act('removeTask',pg.locator('input[data-task]').last.get_attribute('data-task'))
     act('stepDay',1);assert not pg.locator('.item').count()
     act('calendar');act('browseMonth',1);act('chooseDay','2027-01-01')
-    pg.fill('#newTask','Next year');pg.locator('#taskForm button').click()
+    pg.fill('#newTask','Next year');pg.locator('#taskForm button[type=submit]').click()
     act('go','home');assert pg.locator('.date-key').get_attribute('data-v')=='2026-12-28'
     act('go','todo');assert pg.locator('.date-key').get_attribute('data-v')=='2027-01-01'
     act('stepDay',-1);act('calendar');act('chooseDay','2026-12-28')
@@ -286,7 +296,7 @@ with sync_playwright() as pw:
     act('aiStep',1);assert 'https://worker.example/mcp' in pg.inner_text('#overlay')
     act('aiCopy');assert pg.evaluate('window.copied') and 'Link copied' in pg.inner_text('#overlay')
     snap('copy-link');check()
-    act('aiStep',2);assert 'reader@example.com' in pg.inner_text('#overlay')
+    act('aiStep',2);assert 'reader@example.com' not in pg.inner_text('#overlay')
     act('aiStep',1);act('aiStep',2);act('aiStep',3)
     assert 'Allow access' in pg.inner_text('#overlay')
     act('dismiss');pg.evaluate('refreshAI()');assert not pg.locator('.sheet').count()
@@ -295,7 +305,9 @@ with sync_playwright() as pw:
     act('aiReview');assert 'Read <script>' in pg.inner_text('#overlay')
     act('aiChoice','local:0');act('confirm');assert pg.evaluate('window.resolved')=='local'
     act('aiReview');act('aiRestore');assert pg.evaluate('window.restored')
-    act('aiNow');snap('connected');check()
+    assert 'reader@example.com' not in pg.inner_text('main')
+    act('aiDetails');assert 'Last synced' in pg.inner_text('#overlay');snap('details');act('dismiss')
+    act('aiManage');act('aiNow');snap('connected');check();act('aiManage')
     act('aiDisconnect');act('confirm');assert not pg.evaluate('window.aiOn')
     act('aiErase');act('dismiss');assert not pg.evaluate('!!window.erased')
     act('aiErase');act('confirm');assert pg.evaluate('window.erased')
@@ -325,25 +337,24 @@ with sync_playwright() as pw:
     act('installPermission');act('installUpdate');assert pg.evaluate('window.install')
     pg.evaluate("window.latest='broken'");act('updates');assert 'Couldn’t check' in pg.inner_text('#overlay');act('dismiss')
     act('donate');assert pg.evaluate('window.donation')
-    act('section','sync');assert 'Existing Drive copies remain' in pg.inner_text('main')
+    act('section','sync');assert 'Google sign-in' in pg.inner_text('main')
     act('section','google');pg.evaluate('window.failLogin=true');act('google','googleIn')
     assert '28444' in pg.locator('#overlay').inner_text()
     act('retryPicker')
     assert 'reader1@example.com' in pg.locator('main').inner_text()
-    assert not pg.evaluate('window.syncAccount')
-    act('syncEnable');assert pg.evaluate('window.syncAccount')=='reader1@example.com'
-    assert 'Recovering' in pg.locator('#googlePanel').inner_text()
+    assert pg.evaluate('window.syncAccount')=='reader1@example.com'
+    assert 'Syncing' in pg.locator('#googlePanel').inner_text()
     pg.evaluate('syncUpdate(true)')
-    assert 'Recovery complete' in pg.locator('#googlePanel').inner_text()
+    assert 'Synced' in pg.locator('#googlePanel').inner_text()
     act('google','googleIn');act('section','sync');act('section','encrypted');assert not pg.locator('[data-v=drive]').count();act('backup','drive-restore')
     assert 'reader2@example.com' in pg.locator('#overlay').inner_text()
     act('dismiss');act('section','sync');act('section','google');act('google','googleOut')
     assert 'reader2@example.com' not in pg.locator('main').inner_text()
     act('section','sync');act('section','encrypted');act('backup','drive-restore')
     assert 'reader3@example.com' in pg.locator('#overlay').inner_text()
-    assert pg.evaluate('window.syncAccount')=='reader1@example.com'
+    assert pg.evaluate('window.syncAccount')=='reader2@example.com'
     act('dismiss');act('section','sync');act('section','google');act('google','googleOut');act('go','settings');act('section','appearances');act('section','skins');snap('studio');check()
-    assert pg.locator('.sample-screen').count()==12
+    assert pg.locator('.sample-screen').count()==13
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
     act('section','appearances');act('section','icons');snap('icons')
     assert pg.locator('.disguises b').all_inner_texts()==['Calculator','Weather','Files']
@@ -351,15 +362,16 @@ with sync_playwright() as pw:
         act('iconChoice',idx)
         assert pg.locator('.choice[aria-pressed=true]').get_attribute('data-v')==str(idx)
     act('section','appearances');act('section','skins')
-    for i in range(12):
+    for i in range(13):
         act('skin',i);act('go','home');check()
+        if i==12:assert pg.locator('#ground.g14').count()==1
         for w in (320,360,390):
             pg.set_viewport_size({'width':w,'height':750})
             pg.evaluate('document.fonts.ready')
             check()
             assert pg.evaluate('''()=>{const b=document.querySelector('.brand'), range=new Range(); range.selectNodeContents(b.lastChild);
                 return range.getClientRects().length===1 && b.getBoundingClientRect().right<=document.querySelector('header .row').getBoundingClientRect().left+1}'''),(i,w)
-            if w==320 and i in (0,1,2,3,4,5,8,10):snap('skin'+str(i))
+            if w==320 and i in (0,1,2,3,4,5,8,10,11,12):snap('skin'+str(i))
         pg.set_viewport_size({'width':320,'height':384})
         act('new');check()
         assert pg.locator('header').bounding_box()['width']<=320
@@ -437,6 +449,6 @@ with sync_playwright() as pw:
     act('save');act('journalSave');act('new')
     html=pg.inner_html('#writing')
     assert 'blockquote' in html and 'Lora' in html,html
-    print('UI smoke passed including simulated touch, 12 skins, waveform move and PIN confirmation')
+    print('UI smoke passed including simulated touch, 13 skins, waveform move and PIN confirmation')
  finally:
     print(errors,pg.locator('body').inner_text()[:160]);browser.close()

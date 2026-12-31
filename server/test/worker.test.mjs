@@ -185,3 +185,13 @@ test('the Android icon is public for MCP clients and favicon lookups',async()=>{
     assert.equal(bytes.readUInt32BE(20),128)
   }
 })
+test('connector discovery page and icon aliases',async()=>{
+  const page=await (await request('/')).text()
+  assert.match(page,/apple-touch-icon/)
+  assert.match(page,/og:image/)
+  for(const path of ['/favicon.png','/apple-touch-icon.png','/logo.png']){
+    const res=await request(path)
+    assert.equal(res.status,200)
+    assert.equal(res.headers.get('access-control-allow-origin'),'*')
+  }
+})
