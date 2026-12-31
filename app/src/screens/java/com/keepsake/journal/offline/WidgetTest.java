@@ -13,6 +13,29 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=34)
 public class WidgetTest {
+    @Test public void scheduledCheckInRearmsAndDoesNotRepeat()throws Exception{
+        android.app.Application app=RuntimeEnvironment.getApplication();
+        Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        android.app.NotificationManager nm=app.getSystemService(android.app.NotificationManager.class);
+        android.content.SharedPreferences p=app.getSharedPreferences("device_reminder",0);
+        Reminders.configure(app,true,1230);
+        assertTrue(p.getLong("due",0)>System.currentTimeMillis());
+        long now=System.currentTimeMillis();
+        p.edit().putLong("due",now-48*3600000L).commit();
+        Reminders.restoreIfNeeded(app);
+        assertEquals(0,nm.getActiveNotifications().length);
+        p.edit().putLong("due",now).commit();
+        Reminders.restoreIfNeeded(app);
+        assertEquals(1,nm.getActiveNotifications().length);
+        assertTrue(p.contains("last"));
+        assertTrue(p.getLong("due",0)>now);
+        nm.cancelAll();
+        p.edit().putLong("due",now).commit();
+        Reminders.restoreIfNeeded(app);
+        assertEquals(0,nm.getActiveNotifications().length);
+        Reminders.configure(app,false,1230);
+        assertFalse(p.contains("due"));
+    }
     @Test public void reminderTestIsIndependentOfDailyDelivery()throws Exception{
         android.app.Application app=RuntimeEnvironment.getApplication();
         Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);

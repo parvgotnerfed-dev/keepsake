@@ -1,6 +1,8 @@
 # KeepSake
 
-**New in 4.3.5** — In **Settings → Preferences**, turn on **Daily check-in** and select **Journal**, **Milestones**, **To-do** or any combination. All three start checked. KeepSake remembers your choices on this phone when you change the time or turn reminders off and on again. You get at most one reminder per journal day, only when a selected category needs attention. To-do includes overdue tasks and those due today or tomorrow.
+**New in 4.3.6** — Tap **Remind me** in **Settings → Preferences → Daily check-in** to show or hide the time, topics, test button and Android alert settings. Check-ins rearm when you reopen KeepSake. A delayed check-in can still arrive during the same journal day. Completed topics are skipped and tests do not use up the daily reminder.
+
+**Also in 4.3.5** — In **Settings → Preferences**, turn on **Daily check-in** and select **Journal**, **Milestones**, **To-do** or any combination. All three start checked. KeepSake remembers your choices on this phone when you change the time or turn reminders off and on again. You get at most one reminder per journal day, only when a selected category needs attention. To-do includes overdue tasks and those due today or tomorrow.
 
 **Also in 4.3.4** — The bottom bar now reads Journal, Milestones, Insights, To-do and Settings. **Your timeline** opens expanded. Tap its boxed heading to collapse it or reopen it. This choice is independent of **Recent memories**.
 
@@ -16,7 +18,7 @@ Screenshots and screen recording are allowed by default. Turn off **Allow screen
 
 **Optional AI connection.** Open Settings → Connect to AI (MCP) and sign in first. After sync, follow the four steps or reopen **Set up ChatGPT or Claude** to copy the server URL. Use `https://keepsake-mcp.parvgotnerfed.workers.dev/mcp` in your AI app with the same account. Live Google sign-in and cross-device sync are still being tested. See [SETUP.md](SETUP.md).
 
-[Download KeepSake v4.3.5](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3.5/KeepSake-4.3.5.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake v4.3.6](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3.6/KeepSake-4.3.6.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -24,7 +26,7 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake v4.3.5 (22) |
+| App / version | KeepSake v4.3.6 (23) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
@@ -49,11 +51,11 @@ Drive sign-in enables two-way sync, including changes and deletions. Vault pages
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3.5 uses the same signing certificate as v4.3.4, v4.3.3, v4.3.2, v4.3.1, v4.3, v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3.6 uses the same signing certificate as v4.3.5, v4.3.4, v4.3.3, v4.3.2, v4.3.1, v4.3, v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake-4.3.5.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+3. Uninstall the old test build, install **KeepSake-4.3.6.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
 4. Verify your entries and open the vault with the original PIN. Version 4.2.2 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
@@ -80,7 +82,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake-4.3.5.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake-4.3.6.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 See [SETUP.md](SETUP.md) for the separate Worker web client, server secret, AI sign-in, account isolation and conflict tests.
 

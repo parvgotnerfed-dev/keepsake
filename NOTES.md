@@ -1,4 +1,8 @@
-# KeepSake 4.3.5
+# KeepSake 4.3.6
+
+Tap **Remind me** in **Settings → Preferences → Daily check-in** to show or hide the time, topics, test button and Android alert settings. Check-ins rearm when you reopen KeepSake. A delayed check-in can still arrive during the same journal day. Completed topics are skipped and tests do not use up the daily reminder.
+
+## Historical notes for 4.3.5
 
 In **Settings → Preferences**, turn on **Daily check-in** and select **Journal**, **Milestones**, **To-do** or any combination. All three start checked. KeepSake remembers your choices on this phone when you change the time or turn reminders off and on again. You get at most one reminder per journal day, only when a selected category needs attention. To-do includes overdue tasks and those due today or tomorrow.
 

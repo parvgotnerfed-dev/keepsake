@@ -28,6 +28,8 @@ public final class Reminders extends BroadcastReceiver {
         boolean enabled=allowed(c);
         return new JSONObject().put("on",p.getBoolean("on",false)&&enabled).put("minute",p.getInt("minute",DEFAULT))
                 .put("topics",p.getInt("topics",DailySchedule.ALL))
+                .put("requested",p.getBoolean("on",false))
+                .put("banner",channel!=null&&channel.getImportance()>=NotificationManager.IMPORTANCE_HIGH)
                 .put("blocked",!enabled).put("exact",canBeExact(c))
                 .put("silent",channel!=null&&(channel.getSound()==null||channel.getImportance()<NotificationManager.IMPORTANCE_DEFAULT));
     }
@@ -47,8 +49,12 @@ public final class Reminders extends BroadcastReceiver {
     static void restoreIfNeeded(Context c){
         SharedPreferences p=prefs(c);
         if(!p.getBoolean("on",false)||!allowed(c))return;
-        if(!p.contains("exact")||p.getBoolean("exact",false)!=canBeExact(c))
-            schedule(c,DAILY,p.getInt("minute",DEFAULT));
+        long due=p.getLong("due",0);
+        if(due>0&&due<=System.currentTimeMillis()){
+            try{deliver(c,due);}catch(Exception ignored){/* Still schedule the next check-in. */}
+        }
+        // Re-arm after force-stop, an update or a permission change, even when precision is unchanged.
+        schedule(c,DAILY,p.getInt("minute",DEFAULT));
     }
     static JSONObject selectTopics(Context c,int topics)throws Exception{
         if(topics<1||topics>DailySchedule.ALL)throw new IllegalArgumentException();
@@ -59,7 +65,7 @@ public final class Reminders extends BroadcastReceiver {
         if(minute<0||minute>=1440)throw new IllegalArgumentException();
         NotificationManager nm=c.getSystemService(NotificationManager.class);
         if(on&&!needsGrant(c)){
-            NotificationChannel channel=new NotificationChannel(CHANNEL,"Daily check-in",NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel channel=new NotificationChannel(CHANNEL,"Daily check-in",NotificationManager.IMPORTANCE_HIGH);
             channel.setShowBadge(false);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             nm.createNotificationChannel(channel);
@@ -77,7 +83,10 @@ public final class Reminders extends BroadcastReceiver {
         long when=minute<0?0:DailySchedule.next(ZonedDateTime.now(),minute).toInstant().toEpochMilli();
         PendingIntent pi=PendingIntent.getBroadcast(c,0,intent.putExtra("due",when),
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-        if(minute<0)manager.cancel(pi);
+        if(minute<0){
+            manager.cancel(pi);
+            if(DAILY.equals(action))prefs(c).edit().remove("due").apply();
+        }
         else if(ROLL.equals(action))manager.setWindow(AlarmManager.RTC,when,15*60_000L,pi);
         else {
             boolean exact=canBeExact(c);
@@ -86,7 +95,7 @@ public final class Reminders extends BroadcastReceiver {
                 catch(SecurityException denied){exact=false;}
             }
             if(!exact)manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,when,pi);
-            prefs(c).edit().putBoolean("exact",exact).apply();
+            prefs(c).edit().putBoolean("exact",exact).putLong("due",when).apply();
         }
     }
     static String message(Journal j,String day,int topics){
@@ -103,11 +112,13 @@ public final class Reminders extends BroadcastReceiver {
     }
     private static void deliver(Context c,long due)throws Exception{
         SharedPreferences p=prefs(c);
-        long age=System.currentTimeMillis()-due;
-        if(age<0||age>90*60_000L||!p.getBoolean("on",false)||!allowed(c))return;
+        if(due<=0||due>System.currentTimeMillis()||due!=p.getLong("due",due)
+                ||!p.getBoolean("on",false)||!allowed(c))return;
         String body,day;
         try(Journal j=new Journal(c,false)){
             day=j.clock().getString("today");
+            LocalDateTime planned=Instant.ofEpochMilli(due).atZone(ZoneId.systemDefault()).toLocalDateTime();
+            if(!Days.logical(planned,j.prefs().optInt("cut")).toString().equals(day))return;
             if(day.equals(p.getString("last","")))return;
             body=message(j,day,p.getInt("topics",DailySchedule.ALL));
         }
@@ -139,7 +150,9 @@ public final class Reminders extends BroadcastReceiver {
                         if(DAILY.equals(action)){
                             try{deliver(c,intent.getLongExtra("due",0));}
                             finally{schedule(c,DAILY,p.getInt("minute",DEFAULT));}
-                        }else schedule(c,DAILY,p.getInt("minute",DEFAULT));
+                        }else if(Intent.ACTION_TIME_CHANGED.equals(action)||Intent.ACTION_TIMEZONE_CHANGED.equals(action)){
+                            schedule(c,DAILY,p.getInt("minute",DEFAULT));
+                        }else restoreIfNeeded(c);
                     }
                 }
                 if(!DAILY.equals(action))Widgets.update(c,new Intent());
