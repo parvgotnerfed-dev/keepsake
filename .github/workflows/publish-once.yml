@@ -1,0 +1,83 @@
+name: Publish KeepSake v4.3.7
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '96bfe6d97121004212fe6fd86717cc558df0269f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 96bfe6d97121004212fe6fd86717cc558df0269f
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node --test server/test/*.test.mjs tests/*.test.js
+          python3 tests/privacy.py
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == '96bfe6d97121004212fe6fd86717cc558df0269f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 96bfe6d97121004212fe6fd86717cc558df0269f
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.3.7.apk
+          gh api "repos/$GH_REPO/git/blobs/e61f9ede109fbe0f676442f0a4b52c24e6b06c73" --jq .content | base64 -d > "$apk"
+          echo "c7723a4c033ed55f7dc70fcbd51e960f34763b7fa901fc6711a70356aa6d762f  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='24' versionName='4.3.7'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.POST_NOTIFICATIONS info
+          grep -q android.permission.SCHEDULE_EXACT_ALARM info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          Install over the GitHub KeepSake 4.3.6 APK without uninstalling.
+
+          - On this day appears beside Recent memories when you have entries or milestones on this date from earlier years. Private pages stay out.
+          - Open Settings → Sync and Backup → Encrypted backups to choose a local folder, set a passphrase and schedule daily or weekly copies. Keep the passphrase safe. The first backup runs at setup, and each schedule retains the latest three verified copies.
+          - Tap Undo within eight seconds to recover the last deleted journal page with attachments. Locking the vault ends Undo for a private page.
+          - Disguised icons and the existing dismissible support prompts are unchanged.
+
+          SHA-256 c7723a4c033ed55f7dc70fcbd51e960f34763b7fa901fc6711a70356aa6d762f
+          NOTES
+          gh release create v4.3.7 "$apk" --target 96bfe6d97121004212fe6fd86717cc558df0269f --title "KeepSake v4.3.7" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v4.3.7" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "96bfe6d97121004212fe6fd86717cc558df0269f" and (.assets | length) == 1 and .assets[0].name == "KeepSake-4.3.7.apk" and .assets[0].digest == "sha256:c7723a4c033ed55f7dc70fcbd51e960f34763b7fa901fc6711a70356aa6d762f"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
