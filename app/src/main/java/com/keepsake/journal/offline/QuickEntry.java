@@ -44,7 +44,7 @@ public final class QuickEntry extends Activity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        DeviceAuth.applyCapture(this,getWindow());
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         setFinishOnTouchOutside(false);
@@ -315,7 +315,7 @@ public final class QuickEntry extends Activity {
                 .setMessage("Restore it with its attachments in Settings → Connect to AI (MCP) → Recovery.")
                 .setNegativeButton("Cancel",null)
                 .setPositiveButton("Delete",(d,w)->{deleting=true;commit(null);}).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);dialog.show();
+        DeviceAuth.applyCapture(this,dialog.getWindow());dialog.show();
     }
     private static boolean hasRichContent(JSONObject page){
         // A plain EditText cannot round-trip rich spans or embedded voice/photo links.

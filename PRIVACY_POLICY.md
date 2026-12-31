@@ -10,7 +10,13 @@ KeepSake stores the pages you save, their dates and times, ratings, tags, milest
 
 Ordinary page text, tasks and search information are stored in the local database. A private PIN protects vault content with encryption. Vault pages are omitted from the regular journal, search, statistics, timeline and Wrapped. The vault does not lock the rest of the app. Attachment files are encrypted with keys held in their associated entries. For ordinary entries those keys reside in the local database. Use a device screen lock to protect your other pages. Optional moods and tags are saved with your entry when you confirm Save. When you move the associated daily entry into the vault, its mood and tags move with it. Returning a page to Journal requires re-entering your PIN. Removing the vault PIN also requires that PIN and an empty vault.
 
+## Optional daily check-in
+
+Daily check-ins are off by default. KeepSake requests notification access only when you turn them on in Settings → Preferences. A local alarm checks for an entry and a milestone and counts unfinished to-dos through tomorrow. A reminder may show counts and relative deadlines. It contains no titles or journal text. The schedule and reminder history stay on this phone. Turn off Daily check-in to cancel reminders.
+
 ## App lock and home screen
+
+Screenshots and screen recording are allowed by default, including while viewing private pages. To ask Android to block capture in KeepSake and its quick-entry panels, turn off Allow screenshots and screen recording in Settings → Preferences. This choice stays on this device. It does not protect launcher widgets, notifications, or files opened in other apps.
 
 App lock uses Android’s authentication prompt. KeepSake receives the authentication result and never receives your fingerprint, face data or device credential. The lock setting and vault PIN attempt delays stay on your device. App lock controls access to the interface. It does not change how ordinary pages are stored or stop background sync.
 

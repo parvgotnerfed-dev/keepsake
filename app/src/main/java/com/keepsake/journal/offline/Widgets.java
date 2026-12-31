@@ -53,7 +53,7 @@ public abstract class Widgets extends AppWidgetProvider {
         new Canvas(image).drawCircle(24,24,24,paint);
         return image;
     }
-    private static void update(Context c,Intent intent)throws Exception{
+    static void update(Context c,Intent intent)throws Exception{
         AppWidgetManager manager=AppWidgetManager.getInstance(c);
         int[] todo=manager.getAppWidgetIds(new ComponentName(c,Todo.class));
         int[] day=manager.getAppWidgetIds(new ComponentName(c,MyDay.class));
@@ -63,12 +63,14 @@ public abstract class Widgets extends AppWidgetProvider {
             int id=intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,-1);
             pages.edit().remove(""+id).remove("day"+id).remove("opacity"+id).apply();
         }
+        if(todo.length+milestones.length==0)Reminders.widgetBoundary(c,-1);
         if(todo.length+day.length+milestones.length==0)return;
         boolean locked=DeviceAuth.enabled(c);
         JSONArray list=new JSONArray(),marks=new JSONArray();
         String date="";
         if(!locked&&(todo.length>0||milestones.length>0)){
             try(Journal j=new Journal(c,false)){
+                Reminders.widgetBoundary(c,j.prefs().optInt("cut",0));
                 date=j.clock().getString("today");
                 JSONObject request=new JSONObject().put("day",date);
                 if(TICK.equals(intent.getAction())){

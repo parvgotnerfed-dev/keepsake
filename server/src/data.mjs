@@ -8,7 +8,7 @@ export function requireThat(ok, status=400, code='invalid_request') {
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 const integer = {type:'integer',minimum:0,maximum:Number.MAX_SAFE_INTEGER}
 const boolean = {type:'boolean'}
-const skin = {...integer,maximum:12,description:'0 Strawberry, 1 Ribbon, 2 Matcha, 3 AMOLED, 4 Midnight, 5 Parchment, 6 Cloud, 7 Lavender, 8 Terracotta, 9 Rain, 10 Retro Pixel, 11 Minimal White, 12 Sugar Rainbow'}
+const skin = {...integer,maximum:13,description:'0 Strawberry, 1 Ribbon, 2 Matcha, 3 AMOLED, 4 Midnight, 5 Parchment, 6 Cloud, 7 Lavender, 8 Terracotta, 9 Rain, 10 Retro Pixel, 11 Minimal White, 12 Sugar Rainbow, 13 Cyberpunk'}
 const priority={type:'string',enum:['URGENT','HIGH','MEDIUM','LOW',''],description:'Use an empty string to clear priority. Omit it to keep the current priority.'}
 const id = {type:'string',pattern:uuid.source}
 const day = {type:'string',pattern:'^[0-9]{4}-[0-9]{2}-[0-9]{2}$',format:'date'}

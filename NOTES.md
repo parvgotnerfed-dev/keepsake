@@ -1,4 +1,14 @@
-# KeepSake 4.3.1
+# KeepSake 4.3.2
+
+Milestones has its own tab, timeline and search. Pick Cyberpunk for Neon skyline or choose Midnight ink for a quieter dark background. Use the robot icon for Connect to AI and play or pause music from the header.
+
+Screenshots and screen recording are allowed by default. Turn off **Allow screenshots and screen recording** in **Settings → Preferences** to block capture in the app and quick-entry windows on this device. This does not hide widgets on the launcher.
+
+**Settings → Preferences → Daily check-in** is off by default. Turning it on requests notification access if needed. Choose a time (initially 8:30 pm). KeepSake sends at most one local reminder per journal day, with prompts for missing entries or milestones and counts for unfinished tasks from earlier days or due today or tomorrow. The selected task day is its deadline. Timing can vary when the device sleeps.
+
+Foreground sync checks slow down during inactivity. Widgets refresh on changes and at the journal day boundary. Background animations pause when idle or editing.
+
+## Historical notes for 4.3.1
 
 Drive sync requires explicit Google sign-in or Turn on sync. It uses the private Drive folder separately from MCP. MCP can exchange task priorities, including an empty priority to clear it. The bin keeps the task date, priority and local deletion time. Older deleted records have no deletion timestamp.
 

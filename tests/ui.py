@@ -8,6 +8,9 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
+ if(op==='capture')r=window.mockCapture=a.allow;
+ if(op==='reminderState')r=window.mockDaily||{on:false,minute:1230};
+ if(op==='reminder'){window.prompts=(window.prompts||0)+Number(a.prompt);r=window.mockDaily={on:a.on&&!window.denied,minute:a.minute}}
  if(op==='aiState')r={enabled:!!window.aiOn,configured:!window.missing,linked:!!window.linked,serverUrl:'https://worker.example/mcp',email:'reader@example.com',guideShown:!!window.shown,last:window.synced?Date.now():0,status:window.aiOn?(window.synced?'ok':'pending'):'off'};
  if(op==='aiRecovery')r={trash:window.restored?[]:[{label:'Read <script>',k:'todo:1',day:'2026-12-28'}],conflicts:window.resolved?[]:[{k:'setting:lite',local:{kind:'setting',id:'lite',value:false},remote:{kind:'setting',id:'lite',rev:1,value:true}}]};
  if(op==='aiResolve'){if(a.choice==='restore')window.restored=true;else window.resolved=a.choice}
@@ -54,7 +57,7 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
    r={total:monthTasks.length,done:monthTasks.filter(x=>x.done).length};
  }
  if(op==='prefs'){Object.assign(testSettings,a);r=clock}
- if(op==='list')r=store.filter(p=>!!p.hidden===!!a.hidden&&(!a.day||a.day===p.day)&&(!a.core||p.chapter)&&(!a.regular||!p.milestone)&&(!a.q||p.plain.includes(a.q))).slice(a.offset||0,a.stats?undefined:(a.offset||0)+12);
+ if(op==='list')r=store.filter(p=>!!p.hidden===!!a.hidden&&(!a.day||a.day===p.day)&&(!a.core||p.chapter)&&(!a.regular||!p.milestone)&&(!a.milestones||p.milestone)&&(!a.q||p.plain.includes(a.q))).slice(a.offset||0,a.stats?undefined:(a.offset||0)+12);
  if(op==='open')r=store.find(p=>p.id===a.id);
  if(op==='save'){
    if(a.fromPrivate&&!a.hidden&&a.pin!=='123456'){queueMicrotask(()=>receive(id,'Incorrect PIN'));return}
@@ -78,7 +81,7 @@ with sync_playwright() as pw:
  pg.set_default_timeout(7000)
  pg.add_init_script(init)
  errors=[]
- pg.on('pageerror',lambda e:errors.append(str(e)))
+ pg.on('pageerror',lambda e:errors.append(e.stack))
  pg.on('console',lambda msg:print('console',msg.text[:120]) if msg.type=='error' else None)
  def serve(route):
     file=assets/route.request.url.split('test.local/')[1].split('?')[0]
@@ -183,7 +186,7 @@ with sync_playwright() as pw:
     assert pg.locator('[data-act=save]').count()==1
     snap('blank')
     act('leave');act('calendar');act('browseMonth',1);snap('calendar');act('chooseDay','2026-12-28')
-    act('sound',scope='header');act('track','lofi');act('dismiss')
+    act('sound',scope='header');assert 'Silent' not in pg.inner_text('#overlay');act('track','lofi');act('toggle');assert not pg.evaluate('playing');act('toggle');act('dismiss')
     played=['lofi']
     for n in range(8):
         pg.evaluate("songEnded(pref.sound)")
@@ -246,9 +249,20 @@ with sync_playwright() as pw:
     act('attach');act('pick','image');act('favorite');act('attach');act('pick','file')
     assert pg.locator('.polaroid,.folder,.voice').count()==3
     act('save');act('journalSave');snap('saved')
+    assert not pg.locator('main [data-act=milestone]').count()
+    act('go','marks');snap('marks');check()
     act('milestone');snap('milestone');pg.fill('#pageTitle','New beginnings');pg.fill('#writing','My very first market stall')
     act('attach');act('pick','image');assert pg.evaluate('page.cover')
     act('save');act('journalSave')
+    assert pg.locator('.mark-row').count()==1
+    snap('timeline');act('search');pg.fill('#query','market');pg.wait_for_timeout(320)
+    assert pg.locator('.mark-row').count()==1 and 'New beginnings' in pg.inner_text('#feed')
+    pg.fill('#query','Flowers');pg.wait_for_timeout(320)
+    assert 'No matching milestones' in pg.inner_text('#feed')
+    pg.evaluate('goBack()');pg.wait_for_selector('.summit')
+    act('go','home');act('search');pg.fill('#query','market');pg.wait_for_timeout(320)
+    assert pg.locator('.memory').count()==1 and 'New beginnings' not in pg.inner_text('#feed')
+    act('go','home')
     assert pg.locator('.memory').count()==2
     act('new');assert pg.input_value('#pageTitle')=='A little joy';act('leave')
     act('go','todo')
@@ -320,6 +334,17 @@ with sync_playwright() as pw:
     act('dismiss')
     assert not pg.locator('main [data-act=unlock],main [data-act=wrapped]').count()
     act('section','preferences')
+    assert pg.is_checked('#screenCapture')
+    pg.uncheck('#screenCapture');assert pg.evaluate('window.mockCapture===false')
+    pg.check('#screenCapture');assert pg.evaluate('window.mockCapture===true')
+    assert not pg.evaluate('window.prompts') and not pg.is_checked('#dailyToggle')
+    pg.evaluate('window.denied=true');pg.locator('#dailyToggle').tap();pg.wait_for_timeout(80)
+    assert not pg.is_checked('#dailyToggle')
+    pg.evaluate('window.denied=false');pg.locator('#dailyToggle').tap()
+    pg.fill('#dailyTime','19:15');pg.wait_for_timeout(60)
+    assert pg.evaluate('window.mockDaily.minute===1155 && window.prompts===2')
+    snap('reminder');pg.locator('#dailyToggle').tap()
+    assert pg.evaluate('!window.mockDaily.on && window.prompts===2')
     pg.check('#appLock');assert pg.evaluate('window.locked');snap('settings')
     pg.uncheck('#appLock');assert not pg.evaluate('window.locked')
     act('section','')
@@ -354,7 +379,7 @@ with sync_playwright() as pw:
     assert 'reader3@example.com' in pg.locator('#overlay').inner_text()
     assert pg.evaluate('window.syncAccount')=='reader2@example.com'
     act('dismiss');act('section','sync');act('section','google');act('google','googleOut');act('go','settings');act('section','appearances');act('section','skins');snap('studio');check()
-    assert pg.locator('.sample-screen').count()==13
+    assert pg.locator('.sample-screen').count()==14
     assert len(set(pg.locator('.sample-screen').evaluate_all('els=>els.map(e=>e.offsetHeight)')))==1
     act('section','appearances');act('section','icons');snap('icons')
     assert pg.locator('.disguises b').all_inner_texts()==['Calculator','Weather','Files']
@@ -362,8 +387,11 @@ with sync_playwright() as pw:
         act('iconChoice',idx)
         assert pg.locator('.choice[aria-pressed=true]').get_attribute('data-v')==str(idx)
     act('section','appearances');act('section','skins')
-    for i in range(13):
+    for i in range(14):
         act('skin',i);act('go','home');check()
+        if i==13:
+            assert pg.locator('#ground.g15').count()==1
+            snap('cyber');act('go','marks');snap('cyber-marks');act('go','home')
         if i==12:assert pg.locator('#ground.g14').count()==1
         for w in (320,360,390):
             pg.set_viewport_size({'width':w,'height':750})
@@ -371,7 +399,7 @@ with sync_playwright() as pw:
             check()
             assert pg.evaluate('''()=>{const b=document.querySelector('.brand'), range=new Range(); range.selectNodeContents(b.lastChild);
                 return range.getClientRects().length===1 && b.getBoundingClientRect().right<=document.querySelector('header .row').getBoundingClientRect().left+1}'''),(i,w)
-            if w==320 and i in (0,1,2,3,4,5,8,10,11,12):snap('skin'+str(i))
+            if w==320 and i in (0,1,2,3,4,5,8,10,11,12,13):snap('skin'+str(i))
         pg.set_viewport_size({'width':320,'height':384})
         act('new');check()
         assert pg.locator('header').bounding_box()['width']<=320
@@ -449,6 +477,6 @@ with sync_playwright() as pw:
     act('save');act('journalSave');act('new')
     html=pg.inner_html('#writing')
     assert 'blockquote' in html and 'Lora' in html,html
-    print('UI smoke passed including simulated touch, 13 skins, waveform move and PIN confirmation')
+    print('UI smoke passed including simulated touch, 14 skins, waveform move and PIN confirmation')
  finally:
     print(errors,pg.locator('body').inner_text()[:160]);browser.close()

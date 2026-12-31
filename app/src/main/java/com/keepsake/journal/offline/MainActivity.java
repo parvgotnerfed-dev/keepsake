@@ -26,7 +26,7 @@ import java.util.concurrent.*;
 
 public final class MainActivity extends ComponentActivity {
     static final String HOST="appassets.androidplatform.net";
-    static final int PICK=40,MIC=41,GOOGLE=42,LOCAL=43;
+    static final int PICK=40,MIC=41,GOOGLE=42,LOCAL=43,NOTIFY=44;
     final ExecutorService io=SyncManager.local;
     boolean editing,privateSession;
     WebView web;
@@ -102,7 +102,7 @@ public final class MainActivity extends ComponentActivity {
             @Override public void handleOnBackPressed(){if(gated)moveTaskToBack(true);else goBack();}
         });
         icons=new LauncherIcons(this);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        DeviceAuth.applyCapture(this,getWindow());
         WindowCompat.setDecorFitsSystemWindows(getWindow(),false);
         frame=new FrameLayout(this);web=new WebView(this);frame.addView(web);setContentView(frame);
         ViewCompat.setOnApplyWindowInsetsListener(frame,(v,insets)->{
@@ -170,6 +170,25 @@ public final class MainActivity extends ComponentActivity {
                     }
                     Object result=true;
                     switch(op){
+                        case "capture":
+                            boolean allow=a.getBoolean("allow");
+                            if(!Skin.settings(MainActivity.this).edit().putBoolean("captureAllowed",allow).commit())
+                                throw new IOException("Unable to save screen capture preference.");
+                            runOnUiThread(()->{
+                                DeviceAuth.applyCapture(MainActivity.this,getWindow());
+                                reply(id,allow,null);
+                            });return;
+                        case "reminderState":result=Reminders.state(MainActivity.this);break;
+                        case "reminder":
+                            if(a.optBoolean("on")&&a.optBoolean("prompt")&&Reminders.needsGrant(MainActivity.this)){
+                                runOnUiThread(()->{
+                                    if(pending!=0||gated||away){reply(id,null,"Please try again.");return;}
+                                    pending=id;request=a;
+                                    try{requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY);}
+                                    catch(RuntimeException ex){cancel("Check notification access in Android settings.");}
+                                });return;
+                            }
+                            result=Reminders.configure(MainActivity.this,a.optBoolean("on"),a.getInt("minute"));break;
                         case "setLock":runOnUiThread(()->changeLock(id,a.optBoolean("enabled")));return;
                         case "updates":case "downloadUpdate":case "installPermission":case "installUpdate":
                             updater.run(id,op,a.optString("latest"));return;
@@ -189,12 +208,17 @@ public final class MainActivity extends ComponentActivity {
                         });return;
                         case "aiLogin":case "aiErase":runOnUiThread(()->begin(id,op,a));return;
                         case "syncState": result=SyncManager.state(MainActivity.this);break;
-                        case "syncPoll": SyncManager.request(MainActivity.this,false);break;
+                        case "syncPoll":
+                            if(!away&&!gated)SyncManager.request(MainActivity.this,false);
+                            break;
+                        case "autoPoll":
+                            if(!away&&!gated&&!editing&&!privateSession)SyncManager.poll(MainActivity.this,a.optBoolean("drive"));
+                            break;
                         case "editing":
                             editing=a.optBoolean("on");
-                            if(!editing)SyncManager.request(MainActivity.this,false);
+                            if(!editing&&!away)SyncManager.poll(MainActivity.this,true);
                             break;
-                        case "boot": result=journal.clock().put("locked",DeviceAuth.enabled(MainActivity.this)).put("prefs",journal.prefs()).put("launcher",icons.current()).put("googleEmail",email()).put("sync",SyncManager.state(MainActivity.this));break;
+                        case "boot": result=journal.clock().put("captureAllowed",DeviceAuth.captureAllowed(MainActivity.this)).put("locked",DeviceAuth.enabled(MainActivity.this)).put("prefs",journal.prefs()).put("launcher",icons.current()).put("googleEmail",email()).put("sync",SyncManager.state(MainActivity.this));break;
                         case "pinWidget":runOnUiThread(()->pinWidget(id,a.optString("type")));return;
                         case "widgetHome":runOnUiThread(()->{
                             try{
@@ -292,7 +316,7 @@ public final class MainActivity extends ComponentActivity {
             float v=(float)Math.min(1,Math.max(0,a.optDouble("vol",.35)));
             ambient.setVolume(v,v);
             ambient.setLooping(a.optBoolean("repeat")||loop.equals("rain")||loop.equals("fire")||loop.equals("forest"));
-            if(a.optBoolean("playing")&&!away&&!gated)ambient.start();else if(ambient.isPlaying())ambient.pause();
+            if(a.optBoolean("playing")&&!away&&!gated){if(!ambient.isPlaying())ambient.start();}else if(ambient.isPlaying())ambient.pause();
         }
     }
     void begin(int id,String op,JSONObject a){
@@ -435,6 +459,15 @@ public final class MainActivity extends ComponentActivity {
     }
     @Override public void onRequestPermissionsResult(int code,String[] perms,int[] grants){
         super.onRequestPermissionsResult(code,perms,grants);
+        if(code==NOTIFY&&pending!=0&&request!=null){
+            int id=pending,minute=request.optInt("minute",1230);pending=0;request=null;
+            boolean granted=grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED;
+            io.execute(()->{
+                try{reply(id,Reminders.configure(this,granted,minute),null);}
+                catch(Exception ex){fail(id,ex);}
+            });
+            return;
+        }
         if(code==MIC&&pending!=0){
             if(!gated&&!away&&grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)mic();
             else cancel("Allow microphone access to record a voice note.");
@@ -482,7 +515,7 @@ public final class MainActivity extends ComponentActivity {
             finally{Arrays.fill(pass,'\0');if(f!=null)f.delete();}
         });
     }
-    @Override protected void onStart(){super.onStart();away=false;SyncManager.request(this,false);if(!auth.active())reveal();}
+    @Override protected void onStart(){super.onStart();DeviceAuth.applyCapture(this,getWindow());away=false;SyncManager.request(this,false);if(!auth.active())reveal();}
     @Override protected void onStop(){
         away=true;boolean relock=pending==0;
         if(DeviceAuth.enabled(this))hideJournal();

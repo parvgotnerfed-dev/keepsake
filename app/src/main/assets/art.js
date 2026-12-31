@@ -13,10 +13,12 @@ const skins=[
  ['Rainy Window','#dce7e8','#f2f7f7','#213942','#315e6e','#c1d8dc','#97b3bc','#526e79','Lora','DM',9],
  ['Retro Pixel','#fff1bd','#fffbe3','#202f31','#11615b','#aee4ca','#28413e','#4c6159','Mono','Mono',10],
  ['Minimal White','#ffffff','#ffffff','#151515','#181818','#f2f2f2','#dedede','#616161','DM','DM',0],
- ['Sugar Rainbow','#fff5f7','#fffdfc','#59354c','#a43b63','#ffdfeb','#f2bdce','#80586b','Fraunces','Round',14]
+ ['Sugar Rainbow','#fff5f7','#fffdfc','#59354c','#a43b63','#ffdfeb','#f2bdce','#80586b','Fraunces','Round',14],
+ ['Cyberpunk','#070914','#10152a','#f1f5ff','#49f6ed','#182e45','#375676','#a6bdd8','Space','DM',15]
 ];
-const grounds=['Still','Berry gingham','Ribbon dots','Tea garden','Fireflies','Ruled paper','Drifting clouds','Lilac glow','Sun dunes','Window rain','Pixel grid','Falling leaves','Dawn wash','Custom photo','Rainbow sprinkles'];
+const grounds=['Still','Berry gingham','Ribbon dots','Tea garden','Fireflies','Ruled paper','Drifting clouds','Lilac glow','Sun dunes','Window rain','Pixel grid','Falling leaves','Dawn wash','Custom photo','Rainbow sprinkles','Neon skyline','Midnight ink'];
 const paths={
+ robot:'M12 3v4M11 3h2M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2ZM1 12v3m22-3v3M8 11v2m8-2v2M10 16h4',
  redo:'M16 4l5 5-5 5m4-5H10a6 6 0 0 0 0 12',
  dots:'M5 12h.01M12 12h.01M19 12h.01',
  stop:'M6 6h12v12H6z',
@@ -59,13 +61,14 @@ const navArt=[
  ['M3 4h18v16H3ZM12 4v16M3 11h18','M12 2Q-3 20 12 22 27 20 12 2M8 14q0 3 3 4'],
  ['M2 4h8v2h4V4h8v15h-8v2h-4v-2H2ZM12 6v14','M2 6h3V3h5v3h4V3h5v3h3v8h-4v3h-3v3H9v-3H6v-3H2Z'],
  [paths.book,paths.heart],
- ['M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1ZM12 6v14','M2 16a10 10 0 0 1 20 0m-17 0a7 7 0 0 1 14 0M8 16a4 4 0 0 1 8 0']
+ ['M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1ZM12 6v14','M2 16a10 10 0 0 1 20 0m-17 0a7 7 0 0 1 14 0M8 16a4 4 0 0 1 8 0'],
+ ['M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3ZM12 7v14M6 9h3m6 0h3','M13 2 3 14h8l-1 8 11-13h-9Z']
 ];
 function icon(key,size=21,i=pref.skin){
  const pair=navArt[i],d=key==='book'?pair[0]:key==='core'?pair[1]:paths[key];
- const sharp=[3,5,10,11].includes(i);
+ const sharp=[3,5,10,11,13].includes(i);
  const jewel=['stats','studio'].includes(key)&&![3,10,11].includes(i)?`<path stroke="var(--accent)" fill="var(--tint)" d="${pair[1]}" transform="translate(13 0) scale(.45)"/>`:'';
- return `<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${[1.85,1.7,2,1.4,1.6,1.45,2.15,1.65,2,1.65,2,1.4,1.9][i]}" stroke-linejoin="${sharp?'miter':'round'}" stroke-linecap="${sharp?'square':'round'}"><path d="${d}"/>${jewel}</svg>`;
+ return `<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${[1.85,1.7,2,1.4,1.6,1.45,2.15,1.65,2,1.65,2,1.4,1.9,1.8][i]}" stroke-linejoin="${sharp?'miter':'round'}" stroke-linecap="${sharp?'square':'round'}"><path d="${d}"/>${jewel}</svg>`;
 }
 const motifs=[
  'M25 13C-8 6 9 42 23 46Q26 48 29 45C42 39 58 7 25 13Z',
@@ -80,11 +83,12 @@ const motifs=[
  'M24 4Q26 2 28 7C33 15 44 22 42 33A18 16 0 0 1 7 32Q5 22 24 4Z',
  'M5 13H10V8H20V13H30V8H40V13H45V30H40V35H35V40H30V45H20V40H15V35H10V30H5Z',
  'M45 26A20 20 0 1 1 5 26 20 20 0 1 1 45 26',
- 'M7 20Q4 35 14 42Q25 48 36 42Q46 35 43 20Z'
+ 'M7 20Q4 35 14 42Q25 48 36 42Q46 35 43 20Z',
+ 'M4 15 12 7h26l8 8v21l-8 8H12l-8-8Z'
 ];
 function token(r=5,i=pref.skin,size=48){
- const paint=(i===11?['#eee','#ddd','#bbb','#888','#252525']:i===3?['#444','#666','#999','#bbb','#fff']:['#9bb6e3','#c0a6da','#f5cf76','#ff9c78','#f46a7c'])[r-1];
- const ink=i===11?(r>=4?'white':'#181818'):i===3&&r<3?'#fff':'#56333c';
+ const paint=(i===13?['#929fff','#70bcff','#81dcee','#63ffb7','#49f6ed']:i===11?['#eee','#ddd','#bbb','#888','#252525']:i===3?['#444','#666','#999','#bbb','#fff']:['#9bb6e3','#c0a6da','#f5cf76','#ff9c78','#f46a7c'])[r-1];
+ const ink=i===13?'#08132b':i===11?(r>=4?'white':'#181818'):i===3&&r<3?'#fff':'#56333c';
  const smile=['M20 35q4-6 9 0','M21 34q4-3 8 0','M22 33h6','M21 32q4 5 8 0','M20 31q5 9 10 0'][r-1];
  const eyes=r===5?'M14 28q3-6 6 0M30 28q3-6 6 0':r===1?'M14 27l5 1m12 0 5-1':'M17 27v1M33 27v1';
  const extra=[
@@ -96,11 +100,21 @@ function token(r=5,i=pref.skin,size=48){
  '<circle cx="24" cy="19" r="4" fill="#fff2bd"/>',
  '<path d="M25 2v4M9 9l3 3m29-3-3 3M3 26h3m38 0h3M8 42l4-4m27 0 3 4M25 45v3"/>','','',
  '',
- '<path fill="#fff5dc" d="M4 19Q4 13 11 13Q11 8 18 9Q25 2 31 9Q39 8 39 14Q48 15 45 21Q41 27 35 21Q30 25 25 21Q20 26 14 21Q8 26 4 19Z"/><circle cx="25" cy="7" r="4.8" fill="#fd6687"/><path d="M26 3q1-3 5-2M13 16l2-1m14 0 3 2" fill="none"/>'
+ '<path fill="#fff5dc" d="M4 19Q4 13 11 13Q11 8 18 9Q25 2 31 9Q39 8 39 14Q48 15 45 21Q41 27 35 21Q30 25 25 21Q20 26 14 21Q8 26 4 19Z"/><circle cx="25" cy="7" r="4.8" fill="#fd6687"/><path d="M26 3q1-3 5-2M13 16l2-1m14 0 3 2" fill="none"/>',
+ '<path fill="#ff50a9" d="M14 7V2h4v5m14 0V2h4v5M1 21h5v10H1zm43 0h5v10h-5z"/><path d="M12 14h26" fill="none"/>'
  ][i];
  return `<svg class="token" width="${size}" height="${size}" viewBox="0 0 50 50" aria-hidden="true" stroke="${ink}" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="${motifs[i]}" fill="${paint}"/>${extra}<path d="M12 22l2-3" opacity=".68" stroke="#fff" stroke-width="3"/><g fill="none" transform="${i===4?'translate(4 8) scale(.73)':i===2?'translate(2 4) scale(.86)':''}"><path d="${eyes}" stroke-width="2.7"/><path d="${smile}" stroke-width="2"/><path d="M13 31h3m18 0h3" stroke="#c63e59" stroke-width="2.6" opacity=".48"/></g></svg>`;
 }
 function art(i=pref.skin){
+ if(i===13)return `<svg class="art" viewBox="0 0 190 174" aria-hidden="true">
+ <g fill="#fb4aa9"><path d="M59 42a55 55 0 0 1 100 0Z"/><path d="M56 47h106l3 12H53Zm-3 17h112v9H53Zm2 15h108l-4 7H59Zm9 14h90l-6 5H69Z"/></g>
+ <g stroke="#49f6ed" fill="#0c1328" stroke-linejoin="round" stroke-width="2.4">
+ <path d="M14 128V85h16V59h13v70M144 126V75l10-14v68m0-35h20v34" opacity=".7"/>
+ <g transform="rotate(-12 96 91)"><path d="M49 46h76l13 13v89H49l-7-8V55Z" fill="#111c3d"/>
+ <path d="M44 136h84V55l-7-8M58 48v88M49 142h74M68 60h18m14 66h18"/>
+ <path d="m104 63-32 35h19l-7 25 33-39H99Z" fill="#49f6ed"/>
+ <path d="M40 67h12m-12 16h12m-12 16h12m-12 16h12" stroke="#ff63c0" stroke-width="4"/></g>
+ <path d="M25 27v17m-8-9h16m139 4v12m-6-6h12M156 145h23m-16 7h10"/></g></svg>`;
  return `<svg class="art" viewBox="0 0 190 174" aria-hidden="true">
  ${i===12?`<g stroke-width="7" fill="none" stroke-linecap="round"><path stroke="#ffb5c8" d="M12 85a78 78 0 0 1 156 0"/><path stroke="#ffda93" d="M19 85a71 71 0 0 1 142 0"/><path stroke="#99e0cf" d="M26 85a64 64 0 0 1 128 0"/><path stroke="#cebaf3" d="M33 85a57 57 0 0 1 114 0"/></g>`:''}
  <ellipse cx="99" cy="148" rx="69" ry="11" fill="#6b3325" opacity=".12"/>

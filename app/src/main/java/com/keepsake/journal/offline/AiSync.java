@@ -77,7 +77,7 @@ final class AiSync {
         conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(12000);conn.setReadTimeout(20000);
         conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setUseCaches(false);
         conn.setRequestProperty("Content-Type","application/json");
-        conn.setRequestProperty("X-KeepSake-Format","2");
+        conn.setRequestProperty("X-KeepSake-Format","3");
         if(token!=null)conn.setRequestProperty("Authorization","Bearer "+token);
         byte[] body=data.toString().getBytes(StandardCharsets.UTF_8);conn.setFixedLengthStreamingMode(body.length);
         if(ticket>=0)synchronized(AiSync.class){if(ticket!=epoch)throw new IOException();current=conn;}
@@ -152,6 +152,10 @@ final class AiSync {
                 a.runOnUiThread(()->a.cancel(message));
             }
         });
+    }
+    static synchronized void poll(Context c,long now){
+        long last=prefs(c).getLong("last",0);
+        if((queued==null||queued.isDone())&&(now<last||now-last>=30000))request(c,false);
     }
     static synchronized void request(Context c,boolean edited){
         if(!active(c))return;

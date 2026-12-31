@@ -67,6 +67,12 @@ final class SyncManager {
         AiSync.request(c,edited);
         driveRequest(c,edited);
     }
+    static void poll(Context c,boolean drive){
+        // Avoid a second fetch immediately after a save or resume. Manual sync bypasses this.
+        long now=System.currentTimeMillis(),last=prefs(c).getLong("last",0);
+        AiSync.poll(c,now);
+        if(drive&&(now<last||now-last>=30000))driveRequest(c,false);
+    }
     static void driveEdited(Context c){writes.incrementAndGet();driveRequest(c,true);}
     private static synchronized void driveRequest(Context c,boolean edited){
         if(active(c).isEmpty())return;

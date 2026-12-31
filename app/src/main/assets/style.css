@@ -265,3 +265,37 @@ input[type=checkbox]:active{transform:scale(.91)}
 #ground.g14:before,.swatch.g14:before{opacity:.32}
 #ground.g14:before{background-position:0 103px}
 .sample-screen[data-theme="11"] .art{filter:grayscale(1)!important}
+
+/* Milestones */
+nav{grid-template-columns:1fr 1fr 1.26fr 1fr 1fr}
+nav .tab{font-size:clamp(10px,2.85vw,12px)}
+#shell .summit h1{font-size:clamp(21px,6.5vw,32px);margin:0 0 6px}
+.summit p{font-size:14px;margin:0 0 16px}
+#shell .summit .art{max-width:43%}
+.milestones-heading{margin:22px 0 13px}
+.marks-list:not(:has(.first-memory)){border-left:1px solid var(--line);margin-left:7px;padding-left:18px}
+.mark-row:before{content:'';position:absolute;left:-25px;top:22px;height:10px;width:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--paper)}
+.mark-row h3{margin:5px 0;font-size:21px}
+.mark-row small{color:var(--accent)}
+.mark-row .snippet{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#dailyCheck .line:last-child{border:0}
+#dailyCheck #dailyTime{width:auto;max-width:54%}
+.resting #ground i,.editor #ground i{animation-play-state:paused}
+
+/* Two still backgrounds. Use the skin's own paper behind text on light skins. */
+#ground.g16,.swatch.g16{background:radial-gradient(ellipse at 95% 10%,#202e49,transparent 62%),linear-gradient(160deg,#111524,#05060b 80%)}
+#ground.g15,.swatch.g15,.sample-screen.g15{background-color:#070914;background-image:radial-gradient(ellipse at 75% 68%,#64145599,transparent 49%),linear-gradient(172deg,#050b19,#121330 68%,#070915)}
+#ground.g15:before,.swatch.g15:before,.sample-screen.g15:before{opacity:1;background:
+ repeating-linear-gradient(90deg,#71ecfa0c 0 1px,transparent 1px 36px),
+ repeating-linear-gradient(0deg,#71ecfa0c 0 1px,transparent 1px 36px),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cg fill='%23050c21' stroke='%23245475' stroke-width='1.5'%3E%3Cpath d='M0 201V93H18V62H31V8H32V62H40V171H54V116L80 88V196H106V85H120V38H124V85H137V160H156V109H179V190H203V133H218V68H252V179H273V111H299V152H314V95H333V43L369 22V125H381V93H400V202Z'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23ff54b7' stroke-width='3' d='M10 112V171M64 119v24m48-45h19m107-22v74m100-96h24m-24 10h24m27 63v40'/%3E%3Cpath fill='none' stroke='%2349f6ed' stroke-dasharray='4 7' stroke-width='3' d='M27 77v64m45-16v57m50-69v58m47-50v55m57-92v79m59-40v54m67-99v98'/%3E%3Cpath fill='none' stroke='%2384378f' stroke-width='1' d='M0 201h400M0 213h400M0 231h400M0 261h400M0 299h400M0 212l200-11 200 11M0 235l200-34 200 34M0 292l200-91 200 91M90 300l110-99 110 99M165 300l35-99 35 99'/%3E%3C/svg%3E") center bottom/100% auto no-repeat}
+.night-paper:not([data-s="3"],[data-s="4"],[data-s="13"],.editor) #shell{--ink:#f4f6ff;--dim:#d3d8e9;--accent:#afdcff}
+.night-paper:not([data-s="3"],[data-s="4"],[data-s="13"],.editor) :is(.card,#dock,.date-strip,#shell .recent,.sheet,.choice,.studio-title,.first-memory,.month-row,.tasks,.grid,.settings-list){--ink:var(--base-ink);--dim:var(--base-dim);--accent:var(--base-accent);color:var(--ink)}
+.night-paper:not([data-s="3"],[data-s="4"],[data-s="13"],.editor) :is(.studio-title,.first-memory,.month-row,.gallery){background:var(--paper);border-radius:var(--radius);padding:10px}
+[data-s="13"] .card{box-shadow:0 3px 0 #0004;border-color:#325573}
+[data-s="13"] .hero,.sample-screen[data-theme="13"] .sample-hero{background:linear-gradient(117deg,#0d152b 44%,#37204a);border:1px solid #3b697f}
+[data-s="13"] .hero:after{content:'';position:absolute;left:0;bottom:0;height:3px;width:42%;background:linear-gradient(90deg,#49f6ed 68%,transparent 68% 72%,#ff4da5 72%)}
+[data-s="13"] .brand,[data-s="13"] .hero h1{text-shadow:2px 1px #982662}
+[data-s="13"] .primary{box-shadow:3px 3px 0 #fb4aa9;border-radius:5px}
+[data-s="13"] .mark-row:before{background:#ff54ae}
+[data-s="13"] nav .tab.on{box-shadow:inset 0 2px #49f6ed}

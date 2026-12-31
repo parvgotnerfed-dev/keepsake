@@ -1,10 +1,14 @@
 # KeepSake
 
-**New in 4.3.1** — Enable automatic Drive sync under Settings → Sync and Backup → Google sign-in. Tap the flag when adding a task or hold a task to edit its text and priority. The To-do bin restores deleted tasks to their original dates. AI clients can change priorities. Minimal White and Sugar Rainbow join the skin gallery.
+**New in 4.3.2** — Milestones has its own tab, timeline and search. Pick Cyberpunk for Neon skyline or choose Midnight ink for a quieter dark background. Use the robot icon for Connect to AI and play or pause music from the header.
+
+Screenshots and screen recording are allowed by default. Turn off **Allow screenshots and screen recording** in **Settings → Preferences** to block capture in the app and quick-entry windows on this device. This does not hide widgets on the launcher.
+
+**Settings → Preferences → Daily check-in** is off by default. Turning it on requests notification access if needed. Choose a time (initially 8:30 pm). KeepSake sends at most one local reminder per journal day, with prompts for missing entries or milestones and counts for unfinished tasks from earlier days or due today or tomorrow. The selected task day is its deadline. Timing can vary when the device sleeps.
 
 **Optional AI connection.** Open Settings → Connect to AI (MCP) and sign in first. After sync, follow the four steps or reopen **Set up ChatGPT or Claude** to copy the server URL. Use `https://keepsake-mcp.parvgotnerfed.workers.dev/mcp` in your AI app with the same account. Live Google sign-in and cross-device sync are still being tested. See [SETUP.md](SETUP.md).
 
-[Download KeepSake v4.3.1](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3.1/KeepSake-4.3.1.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
+[Download KeepSake v4.3.2](https://github.com/parvgotnerfed-dev/keepsake/releases/download/v4.3.2/KeepSake-4.3.2.apk) · [All releases](https://github.com/parvgotnerfed-dev/keepsake/releases) · [Project ZIP](https://github.com/parvgotnerfed-dev/keepsake/archive/refs/heads/main.zip) · [Website](https://parvgotnerfed-dev.github.io/keepsake/)
 
 **Already using v1.0, v1.1 or v1.2?** Export and verify a backup before uninstalling. See the migration instructions below.
 
@@ -12,7 +16,7 @@ A personal Android journal that opens directly to your day. Writing, daily to-do
 
 | Project detail | Value |
 | --- | --- |
-| App / version | KeepSake v4.3.1 (18) |
+| App / version | KeepSake v4.3.2 (19) |
 | Application ID and namespace | `com.keepsake.journal.offline` |
 | Minimum Android | Android 8.0, API 26, with an up-to-date Android System WebView |
 | Compile / target SDK | 36 / 36 |
@@ -37,11 +41,11 @@ Drive sign-in enables two-way sync, including changes and deletions. Vault pages
 
 ## Moving from the supplied 1.0, 1.1 or 1.2 APK
 
-**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3.1 uses the same signing certificate as v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
+**Export your journal before uninstalling.** Versions 1.0–1.2 use different signing keys. Version 4.3.2 uses the same signing certificate as v4.3.1, v4.3, v4.2.2, v4.2.1, v4.2, v4.1, v4, v3, 2.3, 2.2, 2.1, 2.0 and the supplied 1.3 series and can update those installations directly.
 
 1. In the old app, save any edits. Open **Settings → Encrypted backups → Export**. Choose a passphrase of 12 or more characters. Save the .kps file in Documents or another location outside the app.
 2. Wait for the success message and verify the file exists in your file manager. Keep the passphrase, your separate vault PIN and a second copy of the file. Where possible, check restoration on another device before uninstalling.
-3. Uninstall the old test build, install **KeepSake-4.3.1.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
+3. Uninstall the old test build, install **KeepSake-4.3.2.apk**, then use **Settings → Sync and Backup → Encrypted backups → Restore** and select the file. Restore replaces everything currently in the journal.
 4. Verify your entries and open the vault with the original PIN. Version 4.2.2 reads both archive formats. Version 1.0 cannot read new exports with tasks.
 
 ## Open and build
@@ -68,7 +72,7 @@ The public Web client ID is configured as KEEPSAKE_WEB_CLIENT_ID in gradle.prope
 2. In **Google Auth Platform**, configure Branding, Audience and Data Access. Use KeepSake, the support address above and the published URLs below. For testing, add the Google accounts that will try the feature if the consent screen is in testing mode.
 3. For Drive, request only `https://www.googleapis.com/auth/drive.appdata`. The app uses the hidden `appDataFolder` space. It does not browse general Drive files.
 4. Under **Clients → Create client → Android**, enter `com.keepsake.journal.offline` and the SHA-1 shown for the actual build under `signingReport`. Use a separate Android client for each certificate in the same Google Cloud project. For Google Play installs, use Play Console’s app signing certificate SHA-1. The upload key may be different.
-5. For KeepSake-4.3.1.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
+5. For KeepSake-4.3.2.apk use SHA-1 `38:93:6E:B6:75:61:09:DF:18:F7:19:7D:9E:7A:54:9C:37:AE:B6:03`. Other builds may use a different key. Run `apksigner verify --print-certs file.apk` to check.
 6. Under Clients, create a Web application client for the public ID if you do not have one yet. No redirect URI or JavaScript origin is required for this Android flow.
 See [SETUP.md](SETUP.md) for the separate Worker web client, server secret, AI sign-in, account isolation and conflict tests.
 
@@ -90,7 +94,7 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 
 ## Using the journal
 
-- **Preferences → Always keep music on** lets you choose a track that repeats while KeepSake is open. Pause or choose Silent to turn this off. Tap **My day ends at** to use the 24-hour dial or type a time.
+- **Preferences → Always keep music on** lets you choose a track that repeats while KeepSake is open. Use play and pause to control playback. Tap **My day ends at** to use the 24-hour dial or type a time.
 - In **Appearances → App icons**, Calculator, Weather and Files change your launcher label and icon. They leave Android settings and widgets identifiable. Use app lock for privacy.
 - In **Aa**, select **Ink** or **Highlight**, drag around the wheel, adjust brightness and tap **Apply**.
 - Tap **Recent memories** or its arrow to fold or expand your entries. Insights shows the active streak beside the month. Tap **Preview my Wrapped** for this quarter.
@@ -103,9 +107,9 @@ The homepage, stylesheet and standalone HTML documents are in `docs/`. Google ma
 - **Voice notes** appear at the cursor. Tap the microphone once to record and again to finish. Tap the triangle to play or pause. Drag a waveform between words or set the cursor first, then tap the waveform and choose **Move to cursor**. Tap the waveform for removal and file options. Recordings made in this build use sampled sound levels. Older and imported clips have a decorative waveform. Older recordings appear at the end of the text until moved.
 - **Vault** uses the in-app padlock and a 6–16 digit PIN. Choose a long, unique PIN. After five incorrect PINs, the device waits one minute. Each further mistake doubles the delay up to 24 hours. A successful PIN resets the count. No pages are erased. Tap **Save → Protect with PIN** in any entry or milestone. When editing a private page, choose **Keep in vault** to save changes. **Remove PIN and move to Journal** asks for your current PIN again even in an unlocked session. **Settings → Preferences → Remove vault PIN** also requires the current PIN and an empty vault. The same vault PIN protects all private pages. Saving an existing public page privately moves it into the vault. Previous backups may still contain its original public copy. The journal, timeline, search, streaks and Wrapped exclude sealed pages. Moving one back restores its original eligibility. Save private edits before leaving the app. Backgrounding relocks the vault except during an active system picker request. PIN recovery is unavailable.
 - **To-do** keeps a separate list for each date, including future dates. Add with + or the keyboard, tap a task to cross it off, tap again to undo and use the bin to delete it. Journal and To-do remember dates separately while the app runs. **Insights** shows completed tasks divided by all tasks scheduled in the selected month, including future dates in that month. Deleting a task removes it from the calculation. Tasks are outside the vault and never affect journal streaks.
-- **Settings → Appearances** has thirteen skin previews, six journal icons, three discreet launcher icons, fourteen built-in backgrounds including Still, and a custom photo option. Choosing a skin loads its matching backdrop. Pick a different backdrop afterwards. Android controls the final shape of the icon and might take a moment to refresh the launcher. The icon choice stays on this device. Appearances also includes **Lite / Reduce Motion**.
-- **Music** is in the upper-right corner. Lo-fi, music box and piano play through in a changing order. Rain, fireplace and forest wind loop as continuous soundscapes. Use the same menu for pause, volume or silence.
-- **Journal → Add a milestone** starts a separate page on the chosen date. Give it a title and attach a photo with **+**. The first photo is the cover unless you select another. Find public milestones and earlier turning points in **Insights → Core Memories**. A completed quarter appears on the next quarter’s Insights screen when it has entries. Use **Insights → Core Memories → Wrapped** for the current quarter. Swipe cards and use the upper arrows to choose earlier quarters.
+- **Settings → Appearances** has fourteen skin previews, six journal icons, three discreet launcher icons, sixteen built-in backgrounds including Still, and a custom photo option. Choosing a skin loads its matching backdrop. Pick a different backdrop afterwards. Android controls the final shape of the icon and might take a moment to refresh the launcher. The icon choice stays on this device. Appearances also includes **Lite / Reduce Motion**.
+- **Music** is in the upper-right corner. Lo-fi, music box and piano play through in a changing order. Rain, fireplace and forest wind loop as continuous soundscapes. Use the same menu for playback and volume.
+- **Milestones → Add milestone** starts a separate page on the chosen date. Give it a title and attach a photo with **+**. The first photo is the cover unless you select another. Find public milestones and earlier turning points in **Insights → Core Memories**. A completed quarter appears on the next quarter’s Insights screen when it has entries. Use **Insights → Core Memories → Wrapped** for the current quarter. Swipe cards and use the upper arrows to choose earlier quarters.
 
 ## Storage and recovery
 

@@ -22,6 +22,7 @@ final class Skin {
         {"#fff1bd", "#fffbe3", "#202f31", "#11615b", "#aee4ca", "#28413e", "#4c6159", "dm-mono", "dm-mono"},
         {"#ffffff", "#ffffff", "#151515", "#181818", "#f2f2f2", "#dedede", "#616161", "dm-sans", "dm-sans"},
         {"#fff5f7", "#fffdfc", "#59354c", "#a43b63", "#ffdfeb", "#f2bdce", "#80586b", "fraunces", "nunito"},
+        {"#070914", "#10152a", "#f1f5ff", "#49f6ed", "#182e45", "#375676", "#a6bdd8", "space-grotesk", "dm-sans"},
     };
     final Context c;
     final int bg,paper,ink,accent,tint,line,dim,contrast,radius;
@@ -35,9 +36,9 @@ final class Skin {
         String[] p=palette[i];
         bg=Color.parseColor(p[0]);paper=Color.parseColor(p[1]);ink=Color.parseColor(p[2]);
         accent=Color.parseColor(p[3]);tint=Color.parseColor(p[4]);line=Color.parseColor(p[5]);
-        dim=Color.parseColor(p[6]);dark=i==3||i==4;
+        dim=Color.parseColor(p[6]);dark=i==3||i==4||i==13;
         contrast=dark?0xff161427:Color.WHITE;
-        radius=new int[]{22,23,18,2,18,2,31,18,10,8,0,2,26}[i];
+        radius=new int[]{22,23,18,2,18,2,31,18,10,8,0,2,26,9}[i];
         title=Typeface.createFromAsset(c.getAssets(),"fonts/"+p[7]+".ttf");
         body=Typeface.createFromAsset(c.getAssets(),"fonts/"+p[8]+".ttf");
     }

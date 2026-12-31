@@ -1,5 +1,5 @@
 'use strict';
-const sounds={silent:'Silent',rain:'Window rain',fire:'Fireplace',forest:'Forest wind',lofi:'Soft lo-fi',box:'Music box',piano:'Evening piano'};
+const sounds={rain:'Window rain',fire:'Fireplace',forest:'Forest wind',lofi:'Soft lo-fi',box:'Music box',piano:'Evening piano'};
 function bindVolume(el){
  if(!el)return;
  el.oninput=()=>{pref.vol=+el.value/100;syncAudio()};
@@ -15,7 +15,7 @@ function syncAudio(){
 }
 function sound(){
  modal('Soundscapes',`<div class="grid">${Object.entries(sounds).map(([id,n])=>btn('track',n,id===pref.sound?'check':'music',id===pref.sound?'chosen':'',id)).join('')}</div>
- <div class="row">${ib('toggle',playing?'pause':'play',playing?'Pause':'Play','','primary circle')}<input id="volume" type="range" min="0" max="100" value="${Math.round(pref.vol*100)}" aria-label="Volume"></div><small>${pref.alwaysMusic?'Your choice repeats while KeepSake is open. Pause or Silent turns off Always keep music on.':'Music changes after each piece. Nature sounds repeat.'}</small>`);
+ <div class="row">${ib('toggle',playing?'pause':'play',playing?'Pause':'Play','','primary circle')}<input id="volume" type="range" min="0" max="100" value="${Math.round(pref.vol*100)}" aria-label="Volume"></div><small>${pref.alwaysMusic?'Your choice repeats while KeepSake is open. Pausing turns off Always keep music on.':'Music changes after each piece. Nature sounds repeat.'}</small>`);
  bindVolume($('#volume'));
 }
 const cutoff=()=>String(Math.floor(pref.cut/60)).padStart(2,'0')+':'+String(pref.cut%60).padStart(2,'0');
@@ -48,7 +48,7 @@ window.syncUpdate=async changed=>{
  const y=scrollY;
  if(route==='home'){header();if(route==='home')await feed()}
  else if(route==='todo')await loadTasks();
- else if(route==='search')await feed();
+ else if(route==='search'||route==='marks')await feed();
  else if(route==='settings')$('main').innerHTML=settings();
  else if(['core','stats'].includes(route))await go(route);
  if(route!=='editor')scrollTo(0,y);
@@ -101,7 +101,7 @@ const sections={
  sync:['Sync and Backup','download'], about:['About KeepSake','book'],
  skins:['UI skins','studio','appearances'], grounds:['Backgrounds','photo','appearances'],
  icons:['App icons','core','appearances'],
- ai:['Connect to AI (MCP)','lock'], google:['Google sign-in','book','sync'],
+ ai:['Connect to AI (MCP)','robot'], google:['Google sign-in','book','sync'],
  encrypted:['Encrypted backups','lock','sync']
 };
 function settingRows(keys){
@@ -126,11 +126,13 @@ function settings(){
  if(section==='appearances')list=settingRows(['skins','grounds','icons'])+`
  <label class="line"><div class="grow"><b>Lite / Reduce Motion</b><p>Still backgrounds and simpler transitions.</p></div><input type="checkbox" id="lite" ${pref.lite?'checked':''}></label>`;
  if(section==='preferences')list=btn('clock',`<span class="grow">My day ends at</span><span id="cut">${cutoff()}</span>${icon('next',18)}`,'','quiet full left')+`
+ ${reminderPanel()}
  <label class="line"><div class="grow"><b>Always keep music on</b><p id="musicChoice">${pref.alwaysMusic?esc(sounds[pref.sound]):'Play when KeepSake opens.'}</p></div><input type="checkbox" id="alwaysMusic" ${pref.alwaysMusic?'checked':''}></label>
  <label class="line"><div class="grow"><b>Lock KeepSake</b><p>Use biometrics or your screen lock on return. Hide tasks on widgets.</p></div><input type="checkbox" id="appLock" ${lockEnabled?'checked':''}></label>
+ <label class="line"><div class="grow"><b>Allow screenshots and screen recording</b><p>Turn off to protect KeepSake screens on this device.</p></div><input type="checkbox" id="screenCapture" ${captureAllowed?'checked':''}></label>
  ${stamp.pin?btn('removePin','Remove vault PIN','unlock','quiet full left'):''}`;
  if(section==='sync')list=settingRows(['google','encrypted']);
- if(section==='about')list=`<small>KeepSake v4.3.1</small>
+ if(section==='about')list=`<small>KeepSake v4.3.2</small>
  ${btn('legal','Privacy policy','book','quiet full left','privacy')+btn('legal','Terms of service','book','quiet full left','terms')}
  ${btn('legal','Font licenses','book','quiet full left','licenses')}`;
  return top+`<section class="card settings-list">${list}</section>`;
@@ -138,6 +140,7 @@ function settings(){
 actions.section=key=>{
  section=key;
  if(key==='ai')refreshAI();
+ if(key==='preferences')refreshReminder();
  $('main').innerHTML=settings();
  window.scrollTo(0,0);
 };
@@ -146,14 +149,15 @@ function refreshMusic(){
  if($('#musicChoice'))$('#musicChoice').textContent=pref.alwaysMusic?sounds[pref.sound]:'Play when KeepSake opens.';
 }
 function restoreMusic(){
- playing=!!pref.alwaysMusic&&pref.sound!=='silent'&&Object.keys(sounds).includes(pref.sound);
+ playing=!!pref.alwaysMusic&&Object.keys(sounds).includes(pref.sound);
+ if(!Object.keys(sounds).includes(pref.sound))pref.sound='piano';
  pref.alwaysMusic=playing;
  musicQueue=[];
 }
 async function chooseMusic(id,always){
  if(recording)return say('Finish recording first.');
  musicQueue=[];
- pref.sound=id;playing=id!=='silent';pref.alwaysMusic=playing&&always;
+ pref.sound=id;playing=true;pref.alwaysMusic=always;
  if(always&&!pref.vol)pref.vol=.38;
  refreshMusic();await syncAudio();await savePrefs();
  if($('#volume'))sound();
@@ -166,7 +170,7 @@ document.addEventListener('change',async e=>{
  if(e.target.checked){
    e.target.checked=false;
    modal('Choose your music',`<p>Play this sound each time you open KeepSake. It pauses when you leave.</p>
-   <div class="grid">${Object.entries(sounds).filter(([id])=>id!=='silent').map(([id,label])=>btn('preferred',label,'music','',id)).join('')}</div>`);
+   <div class="grid">${Object.entries(sounds).map(([id,label])=>btn('preferred',label,'music','',id)).join('')}</div>`);
  }else{
    pref.alwaysMusic=false;playing=false;refreshMusic();await syncAudio();await savePrefs();
  }
@@ -253,6 +257,12 @@ actions.setTime=async()=>{
  dismiss();if($('#cut'))$('#cut').textContent=cutoff();
 };
 document.addEventListener('change',async e=>{
+ if(e.target.id==='screenCapture'){
+    const field=e.target;field.disabled=true;
+    try{captureAllowed=await api('capture',{allow:field.checked})}
+    catch(err){say(err.message)}
+    finally{field.checked=captureAllowed;field.disabled=false;if($('#screenCapture'))$('#screenCapture').checked=captureAllowed}
+ }
  if(e.target.id==='appLock'){
     const field=e.target;field.disabled=true;
     try{lockEnabled=await api('setLock',{enabled:field.checked});say(lockEnabled?'App lock is on':'App lock is off')}
@@ -339,3 +349,31 @@ window.songEnded=async name=>{
  if($('#volume'))sound();
 };
 
+
+let reminder={on:false,minute:1230};
+function reminderPanel(){
+ const time=[Math.floor(reminder.minute/60),reminder.minute%60].map(n=>String(n).padStart(2,'0')).join(':');
+ return `<div id="dailyCheck">
+  <label class="line"><div class="grow"><b>Daily check-in</b><p>One reminder for your journal, milestones, unfinished to-dos and upcoming deadlines.</p></div>
+  <input id="dailyToggle" type="checkbox" ${reminder.on?'checked':''}></label>
+  ${reminder.on?`<label class="line"><div class="grow">Remind me around</div><input id="dailyTime" type="time" value="${time}" aria-label="Reminder time"></label>`:''}
+ </div>`;
+}
+async function refreshReminder(change){
+ const data=await api(change?'reminder':'reminderState',change||{});
+ if(!Number.isInteger(data?.minute))return;
+ reminder=data;
+ const panel=$('#dailyCheck');
+ if(panel)panel.outerHTML=reminderPanel();
+ if(change?.on&&!data.on)say('Reminders are off. Allow notifications in Android settings to use them.');
+}
+document.addEventListener('change',async e=>{
+ const el=e.target;
+ if(!['dailyToggle','dailyTime'].includes(el.id))return;
+ const toggle=el.id==='dailyToggle';
+ if(!toggle&&!el.value)return;
+ const [hours,mins]=toggle?[0,0]:el.value.split(':').map(Number);
+ el.disabled=true;
+ try{await refreshReminder({on:toggle?el.checked:true,prompt:toggle&&el.checked,minute:toggle?reminder.minute:hours*60+mins})}
+ catch(err){el.disabled=false;if(toggle)el.checked=reminder.on;say(err.message)}
+});

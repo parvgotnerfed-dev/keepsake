@@ -13,6 +13,20 @@ import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=34)
 public class WidgetTest {
+    @Test public void checkInUsesOnlyOpenDueTasksAndCaptureDefaultsToAllowed()throws Exception{
+        Context c=RuntimeEnvironment.getApplication();
+        assertTrue(DeviceAuth.captureAllowed(c));
+        assertFalse(Reminders.state(c).getBoolean("on"));
+        try(Journal j=new Journal(c,false)){
+            String date="2026-12-31";
+            j.db.execSQL("INSERT INTO tasks(id,day,label,done) VALUES "+
+                    "('1','2026-12-30','private',0),('2','2026-12-31','private',1),"+
+                    "('3','2027-01-01','private',0),('4','2027-01-02','private',0)");
+            String body=Reminders.message(j,date);
+            assertTrue(body.contains("1 due tomorrow")&&body.contains("1 still open"));
+            assertFalse(body.contains("private")||body.contains("due today"));
+        }
+    }
     @Test public void launcherRowsRespectAppLock()throws Exception{
         Context c=RuntimeEnvironment.getApplication();
         Skin skin=new Skin(c);
@@ -23,7 +37,7 @@ public class WidgetTest {
         Widgets.render(c,5,skin,true,"2026-12-29",tasks,0,3).reapply(c,root);
         assertNull(root.findViewById(R.id.label));
         assertEquals(View.VISIBLE,root.findViewById(R.id.empty).getVisibility());
-        for(int i=0;i<13;i++){
+        for(int i=0;i<14;i++){
             Skin.settings(c).edit().putInt("skin",i).apply();
             assertNotNull(new Skin(c).cover(v->{}));
         }
@@ -41,6 +55,8 @@ public class WidgetTest {
             assertEquals(3,page.getInt("rate"));
             assertEquals(2,j.list(new JSONObject().put("regular",true)).length());
             assertEquals(1,j.list(new JSONObject().put("core",true)).length());
+            assertEquals(0,j.list(new JSONObject().put("milestones",true).put("q","before")).length());
+            assertEquals(1,j.list(new JSONObject().put("milestones",true).put("q","chapter")).length());
         }
     }
     @Test public void milestonesStayOnTheirDayAndPreserveOtherPages()throws Exception{

@@ -1,6 +1,6 @@
 'use strict';
 // The two tabs remember their selected dates independently. No future journal entries.
-const chosenDay={home:'',todo:''};
+const chosenDay={home:'',todo:'',marks:''};
 let calendarMonth='',taskRevision=0;
 function selected(tab=route){
  return chosenDay[tab]||stamp.today;
@@ -12,30 +12,31 @@ function dateStrip(tab){
  return `<div class="date-strip">
  ${ib('stepDay','prev','Previous day',-1)}
  ${btn('calendar',esc(text),'calendar','date-key',d,'aria-label="Choose date, '+text+'"')}
- ${btn('stepDay','','next','circle txt',1,'aria-label="Next day" '+(tab==='home'&&current?'disabled':''))}
+ ${btn('stepDay','','next','circle txt',1,'aria-label="Next day" '+(tab!=='todo'&&current?'disabled':''))}
  </div>`;
 }
 function setDay(d){
- if(!['home','todo'].includes(route)||!/^\d{4}-\d{2}-\d{2}$/.test(d)||iso(dt(d))!==d)return;
- if(route==='home'&&d>stamp.today)return;
+ if(!['home','todo','marks'].includes(route)||!/^\d{4}-\d{2}-\d{2}$/.test(d)||iso(dt(d))!==d)return;
+ if(route!=='todo'&&d>stamp.today)return;
  chosenDay[route]=d===stamp.today?'':d;
  $('.date-strip').outerHTML=dateStrip(route);
+ if(route==='marks')return;
  if(route==='home'){$('.hero').outerHTML=journalHero();return}
  else return loadTasks();
 }
 function pickDate(month){
  const start=month+'-01',d=dt(start),offset=(d.getDay()+6)%7,n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
  calendarMonth=month;
- const future=route==='home'&&month>=stamp.today.slice(0,7);
+ const future=route!=='todo'&&month>=stamp.today.slice(0,7);
  modal('Choose a day',`<div class="spread">
  ${ib('browseMonth','prev','Previous month',-1)}
- <button class="month-picker">${fmt(start,{month:'long',year:'numeric'})}<input id="jumpDate" type="date" aria-label="Jump to a date" value="${selected()}" ${route==='home'?'max="'+stamp.today+'"':''}></button>
+ <button class="month-picker">${fmt(start,{month:'long',year:'numeric'})}<input id="jumpDate" type="date" aria-label="Jump to a date" value="${selected()}" ${route!=='todo'?'max="'+stamp.today+'"':''}></button>
  ${btn('browseMonth','','next','txt circle',1,'aria-label="Next month" '+(future?'disabled':''))}
  </div><div class="calendar-grid">${[...'MTWTFSS'].map(c=>'<small>'+c+'</small>').join('')}${'<span></span>'.repeat(offset)}
  ${Array.from({length:n},(_,idx)=>{
     const day=shift(start,idx);
     return btn('chooseDay',idx+1,'',(day===selected()?'chosen ':'')+(day===stamp.today?'today':''),day,
-       'aria-label="'+day+'" '+(day>stamp.today&&route==='home'?'disabled':''));
+       'aria-label="'+day+'" '+(day>stamp.today&&route!=='todo'?'disabled':''));
  }).join('')}</div>${btn('chooseDay','Today','calendar','full',stamp.today)}`);
  $('#jumpDate').onclick=e=>{
     if(e.target.showPicker){try{e.target.showPicker();e.preventDefault()}catch{}}
@@ -50,7 +51,7 @@ function journalHero(){
 }
 function home(){
  return dateStrip('home')+journalHero()+
- `${btn('milestone',icon('flag',22)+'<span class="grow">Add a milestone</span>'+icon('plus',19),'','card milestone full left')}`+btn('recent','<h2>Recent memories</h2>'+icon('next',20),'','quiet full recent','','aria-controls="feed" aria-expanded="'+!pref.folded+'"')+
+ btn('recent','<h2>Recent memories</h2>'+icon('next',20),'','quiet full recent','','aria-controls="feed" aria-expanded="'+!pref.folded+'"')+
  `<div class="col" id="feed" ${pref.folded?'hidden':''}></div>`;
 }
 actions.recent=async(_,button)=>{
@@ -196,4 +197,25 @@ Object.assign(actions,{
  removeTask:id=>loadTasks('remove',{id})
 });
 
-actions.milestone=()=>edit('',selected('home'),true);
+actions.milestone=()=>edit('',selected('marks'),true);
+function milestones(){
+ return dateStrip('marks')+`<section class="card hero summit"><div>
+ <h1>Milestones</h1><p>Little wins and big firsts.</p>
+ ${btn('milestone','Add milestone','plus','primary')}</div>
+ <svg class="art" viewBox="0 0 190 174" aria-hidden="true">
+ <circle cx="109" cy="76" r="61" fill="var(--paper)" opacity=".8"/>
+ <g fill="none" stroke="var(--accent)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+ <path d="M98 71V14m0 3q17-10 33-2t28-3l-1 31q-12 10-29 2t-31 2Z" fill="var(--accent)"/>
+ <path d="m118 28 7 6 14-12" stroke="var(--contrast)" stroke-width="4"/>
+ <path d="M13 139 59 79l23 24 47-18 48 54Z" fill="var(--line)"/>
+ <path d="M34 148 98 57l65 91Z" fill="var(--tint)"/>
+ <path d="M72 94 98 57l27 38-18-7-9 12-9-14Z" fill="var(--paper)"/>
+ <path d="M95 147q-14-10 8-17t-6-18" stroke-dasharray="3 6" stroke-width="3.6"/>
+ <path d="M47 32v18M38 41h18m-34 22h10m-5-5v10m128-8v14m-7-7h14"/>
+ </g></svg></section>
+ <h2 class="milestones-heading">Your timeline</h2><div class="col marks-list" id="feed"></div>`;
+}
+function milestoneRow(s){
+ return btn('edit',`<div class="grow"><small>${fmt(s.day,{month:'short',day:'numeric',year:'numeric'})}</small><h3>${esc(s.title||s.chapter)}</h3>
+ ${s.excerpt?`<p class="snippet">${esc(s.excerpt)}</p>`:''}</div>${s.photo?photo(s.photo):icon('next',17)}`,'','card mark-row full left',s.id);
+}

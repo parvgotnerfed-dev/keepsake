@@ -14,6 +14,12 @@ final class DeviceAuth {
     private Consumer<String> callback;
     DeviceAuth(Activity host){this.host=host;}
     static boolean enabled(Context c){return Skin.settings(c).getBoolean("lock",false);}
+    static boolean captureAllowed(Context c){return Skin.settings(c).getBoolean("captureAllowed",true);}
+    static void applyCapture(Context c,android.view.Window window){
+        int flag=android.view.WindowManager.LayoutParams.FLAG_SECURE;
+        if(captureAllowed(c))window.clearFlags(flag);
+        else window.addFlags(flag);
+    }
     boolean active(){return callback!=null;}
     void prompt(String title,Consumer<String> result){
         if(active()){result.accept("Finish the authentication request first.");return;}

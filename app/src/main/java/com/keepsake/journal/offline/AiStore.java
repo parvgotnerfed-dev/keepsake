@@ -165,7 +165,7 @@ final class AiStore {
         String id=r.getString("id"),kind=r.getString("kind");
         if(kind.equals("setting")){
             JSONObject prefs=j.prefs().put(id,r.get("value"));
-            if(id.equals("skin")&&r.getInt("value")==12)prefs.put("bg",-1);
+            if(id.equals("skin")&&r.getInt("value")>=12)prefs.put("bg",-1);
             j.set("prefs",prefs.toString());return;
         }
         String day=r.getString("day");

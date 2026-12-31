@@ -28,7 +28,7 @@ final class AiPolicy {
             case "setting":
                 Object value=fields.get("value");
                 if(id.equals("lite"))out.put("value",flag(value));
-                else if(id.equals("skin")&&value instanceof Integer&&(int)value>=0&&(int)value<13)out.put("value",value);
+                else if(id.equals("skin")&&value instanceof Integer&&(int)value>=0&&(int)value<14)out.put("value",value);
                 else throw new IllegalArgumentException();
                 return out;
             default:throw new IllegalArgumentException();

@@ -228,6 +228,7 @@ final class Journal implements Closeable {
         if(hidden&&stats)throw new IOException("Private pages are excluded from insights.");
         String filter="core<>-2 AND hidden="+(hidden?1:0);
         ArrayList<String> args=new ArrayList<>();
+        if(q.optBoolean("milestones"))filter+=" AND core=2";
         if(q.optBoolean("core"))filter+=" AND core>0";
         if(q.optBoolean("regular"))filter+=" AND core IN (0,1)";
         if(!stats)filter+=" AND core>=0";
