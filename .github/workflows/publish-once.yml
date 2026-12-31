@@ -1,0 +1,82 @@
+name: Publish KeepSake v4.3.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '1c193a960a2c7dfbd06fa7249bf056c0b9852dc8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 57af9c8b1f5d1ec33e749ae496871662b6cd3673
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node --test server/test/*.test.mjs tests/*.test.js
+          python3 tests/privacy.py
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == '1c193a960a2c7dfbd06fa7249bf056c0b9852dc8'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 57af9c8b1f5d1ec33e749ae496871662b6cd3673
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.3.1.apk
+          gh api "repos/$GH_REPO/git/blobs/29ee32cf7760a84638ca80c665264391d1f0189a" --jq .content | base64 -d > "$apk"
+          echo "7f5a5e57124e0bb37a12db928b644981d030297bf276bebbc0cfe0724522df21  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='18' versionName='4.3.1'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          Install over KeepSake 4.3 without uninstalling. Keep a separate encrypted export before enabling sync on multiple phones.
+
+          - Automatic Google Drive sync is back. Open Settings → Sync and Backup → Google sign-in, then sign in or tap Turn on sync. Changes and deletions sync across devices. Vault pages retain PIN encryption. Other entries rely on Google account security.
+          - Tap the flag to set a priority or hold a to-do to edit it. Urgent, High, Medium and Low have matching dots in the app and widget. Restore deleted tasks from the To-do bin.
+          - Connected AI apps can set and clear priorities. Tap the info icon for the last sync and sharing details. MCP cannot access journal entries or Drive.
+          - Search is on Journal only. Added a divider below the title and simplified the widget.
+          - Added Minimal White and Sugar Rainbow with a matching background. Retro Pixel now uses teal. Minimal White replaces Botanical Press.
+
+          SHA-256 7f5a5e57124e0bb37a12db928b644981d030297bf276bebbc0cfe0724522df21
+          NOTES
+          gh release create v4.3.1 "$apk" --target 57af9c8b1f5d1ec33e749ae496871662b6cd3673 --title "KeepSake v4.3.1" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v4.3.1" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "57af9c8b1f5d1ec33e749ae496871662b6cd3673" and (.assets | length) == 1 and .assets[0].name == "KeepSake-4.3.1.apk" and .assets[0].digest == "sha256:7f5a5e57124e0bb37a12db928b644981d030297bf276bebbc0cfe0724522df21"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
