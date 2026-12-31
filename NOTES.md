@@ -1,4 +1,8 @@
-# KeepSake 4.3.2
+# KeepSake 4.3.3
+
+A one-time welcome note explains where journal entries are stored and how optional backups and Drive sync work. After seven separate days of use, a note on Journal offers a way to support KeepSake. Choose **Maybe later** to wait at least 60 days and seven additional days of use. Choose **Don’t ask again** or open the donation page to stop future requests on this device.
+
+## Historical notes for 4.3.2
 
 Milestones has its own tab, timeline and search. Pick Cyberpunk for Neon skyline or choose Midnight ink for a quieter dark background. Use the robot icon for Connect to AI and play or pause music from the header.
 

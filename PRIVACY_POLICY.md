@@ -10,6 +10,10 @@ KeepSake stores the pages you save, their dates and times, ratings, tags, milest
 
 Ordinary page text, tasks and search information are stored in the local database. A private PIN protects vault content with encryption. Vault pages are omitted from the regular journal, search, statistics, timeline and Wrapped. The vault does not lock the rest of the app. Attachment files are encrypted with keys held in their associated entries. For ordinary entries those keys reside in the local database. Use a device screen lock to protect your other pages. Optional moods and tags are saved with your entry when you confirm Save. When you move the associated daily entry into the vault, its mood and tags move with it. Returning a page to Journal requires re-entering your PIN. Removing the vault PIN also requires that PIN and an empty vault.
 
+## Welcome and support notes
+
+KeepSake stores a welcome flag, the most recent day of use, a count of active days and when a support note can next appear. These values stay on this device. Choosing Don’t ask again or opening the donation page replaces the counters with a local opt-out. The app does not check whether you made a donation.
+
 ## Optional daily check-in
 
 Daily check-ins are off by default. KeepSake requests notification access only when you turn them on in Settings → Preferences. A local alarm checks for an entry and a milestone and counts unfinished to-dos through tomorrow. A reminder may show counts and relative deadlines. It contains no titles or journal text. The schedule and reminder history stay on this phone. Turn off Daily check-in to cancel reminders.

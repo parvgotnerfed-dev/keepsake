@@ -155,7 +155,7 @@ window.goBack=()=>{
  api('exit');
 };
 window.wake=async(resumed=false)=>{
- if(!stamp.today){if(resumed)await boot();return}
+ if(!stamp.today){if(resumed)await boot(true);return}
  if(resumed){lastTouch=Date.now();document.body.classList.remove('resting')}
  if(resumed)api('color',{skin:pref.skin,color:skins[pref.skin][1],dark:[3,4,13].includes(pref.skin)});
  const current=await api('clock'),changed=current.today!==stamp.today||current.late!==stamp.late;
@@ -168,6 +168,7 @@ window.wake=async(resumed=false)=>{
    if(route==='stats')await go('stats');
  }
  if(resumed&&playing)syncAudio();
+ if(resumed)await visit();
 };
 window.sleepApp=async relock=>{
  document.body.classList.add('resting');

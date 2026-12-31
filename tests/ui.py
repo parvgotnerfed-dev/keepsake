@@ -8,6 +8,11 @@ const feelings={},todos=[],store=[],testSettings={skin:0},clock={today:'2026-12-
 window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
  const a=JSON.parse(raw);
  let r=true;
+ if(op==='visit'){
+   r={sheet:a.home?window.nextSheet||(!window.welcomed?'privacy':''):''};
+   if(a.home){window.welcomed=true;window.nextSheet=''}
+ }
+ if(op==='stopSupport')window.optedOut=true;
  if(op==='capture')r=window.mockCapture=a.allow;
  if(op==='reminderState')r=window.mockDaily||{on:false,minute:1230};
  if(op==='reminder'){window.prompts=(window.prompts||0)+Number(a.prompt);r=window.mockDaily={on:a.on&&!window.denied,minute:a.minute}}
@@ -102,6 +107,19 @@ with sync_playwright() as pw:
     assert not errors,errors
  try:
     pg.wait_for_selector('.hero')
+    pg.wait_for_selector('.welcome-note')
+    assert 'Google Drive' in pg.inner_text('#overlay') and not pg.evaluate('window.prompts')
+    snap('welcome');act('dismiss');pg.evaluate('wake(true)')
+    assert pg.locator('.sheet').count()==0
+    pg.evaluate("window.nextSheet='support';visit()")
+    assert 'Donate now' in pg.inner_text('#overlay')
+    snap('support');pg.get_by_text('Maybe later').click()
+    assert not pg.evaluate('window.donation')
+    pg.evaluate("window.nextSheet='support';visit()");act('stopSupport')
+    assert pg.evaluate('window.optedOut') and not pg.locator('.sheet').count()
+    pg.evaluate("window.nextSheet='support';visit()");act('supportNow')
+    assert pg.evaluate('window.donation') and not pg.locator('.sheet').count()
+    pg.evaluate('window.donation=false')
     # Long body, saved caret at the bottom, title typed at the top.
     act('stepDay',-1);act('new')
     pg.fill('#writing','Long entry\n'*90)

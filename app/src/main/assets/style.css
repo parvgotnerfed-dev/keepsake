@@ -299,3 +299,16 @@ nav .tab{font-size:clamp(10px,2.85vw,12px)}
 [data-s="13"] .primary{box-shadow:3px 3px 0 #fb4aa9;border-radius:5px}
 [data-s="13"] .mark-row:before{background:#ff54ae}
 [data-s="13"] nav .tab.on{box-shadow:inset 0 2px #49f6ed}
+.welcome-note{display:grid;gap:12px;padding:0 0 6px;font-size:16px;line-height:1.5}
+.welcome-note p{color:var(--ink)}
+.letter-art{display:flex;align-items:center;justify-content:center;gap:19px;background:var(--tint);color:var(--accent);height:88px;border-radius:var(--radius)}
+.letter-art svg:first-child{transform:translateY(10px)}
+.letter-art svg:last-child{transform:translateY(-11px) rotate(13deg)}
+.support-choices{display:flex;justify-content:space-evenly;gap:5px;flex-wrap:wrap}
+.support-choices button{padding:8px;font-size:14px;color:var(--dim)}
+@media(max-height:610px){
+ .welcome-note{font-size:15px;line-height:1.4;gap:8px;padding:0}
+ .letter-art{height:54px}
+ .letter-art svg{max-height:46px}
+ .support-choices button{min-height:40px;padding:6px}
+}

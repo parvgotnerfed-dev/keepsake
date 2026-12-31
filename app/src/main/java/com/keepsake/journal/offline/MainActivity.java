@@ -92,6 +92,7 @@ public final class MainActivity extends ComponentActivity {
         if(away||gated){reply(id,null,"Unlock KeepSake first.");return;}
         try{
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/parvgotnerfed-dev/KeepSake-FOSS/blob/main/donation.md")));
+            Welcome.stop(this);
             reply(id,true,null);
         }catch(ActivityNotFoundException e){reply(id,null,"No browser available.");}
     }
@@ -170,6 +171,10 @@ public final class MainActivity extends ComponentActivity {
                     }
                     Object result=true;
                     switch(op){
+                        case "visit":
+                            result=new JSONObject().put("sheet",away?"":Welcome.visit(MainActivity.this,a.optBoolean("home"),java.time.LocalDate.now()));
+                            break;
+                        case "stopSupport":Welcome.stop(MainActivity.this);break;
                         case "capture":
                             boolean allow=a.getBoolean("allow");
                             if(!Skin.settings(MainActivity.this).edit().putBoolean("captureAllowed",allow).commit())
