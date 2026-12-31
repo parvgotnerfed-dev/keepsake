@@ -50,7 +50,8 @@ function journalHero(){
  ${btn('new','Write my day','pen','primary')}</div>${art()}</section>`;
 }
 function feedSection(label,key,classes=''){
- return btn('recent','<h2>'+label+'</h2>'+icon('next',20),'','quiet full recent',key,'aria-controls="feed" aria-expanded="'+!pref[key]+'"')+
+ const heading=btn('recent','<h2>'+label+'</h2>'+icon('next',20),'','quiet full recent',key,'aria-controls="feed" aria-expanded="'+!pref[key]+'"');
+ return (key==='folded'?'<div class="memory-heading">'+heading+'</div>':heading)+
  `<div class="col ${classes}" id="feed" ${pref[key]?'hidden':''}></div>`;
 }
 function home(){

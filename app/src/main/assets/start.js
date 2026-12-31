@@ -16,7 +16,7 @@ function periodicCheck(){
  if(document.hidden)return;
  const now=Date.now(),idle=now-lastTouch>=120000;
  document.body.classList.toggle('resting',idle);
- if(['home','todo','marks'].includes(route)&&$('#overlay').hidden)wake();
+ if(['home','todo','marks','anniversary'].includes(route)&&$('#overlay').hidden)wake();
  if(route==='editor'||privateMode)return;
  const drive=syncInfo.enabled&&now-lastDrivePoll>=(idle?600000:180000);
  const ai=aiInfo.enabled&&now-lastAiPoll>=(idle?300000:60000);

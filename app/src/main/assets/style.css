@@ -318,3 +318,15 @@ nav .tab{font-size:clamp(10px,2.85vw,12px)}
  .letter-art svg{max-height:46px}
  .support-choices button{min-height:40px;padding:6px}
 }
+
+/* The shortcut shares the existing heading and only appears on an anniversary. */
+.memory-heading{display:flex;align-items:stretch;gap:6px;margin:16px 0 12px}
+#shell .memory-heading .recent{flex:1;width:auto;min-width:0;margin:0}
+.memory-heading .anniversary-link{font-weight:700;font-size:14px;padding:6px 12px;color:var(--accent);background:var(--tint);border:1px solid var(--line);border-radius:var(--radius)}
+.anniversary-feed{margin-top:14px}
+#undoPage{position:fixed;z-index:41;bottom:96px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:var(--ink);color:var(--paper);padding:5px 6px 5px 18px;border-radius:var(--radius);gap:20px}
+#undoPage button{background:var(--paper);color:var(--ink);min-height:42px;font-weight:700}
+@media(max-width:375px){#shell .memory-heading .recent{padding-inline:10px}.memory-heading h2{font-size:16px}.memory-heading .anniversary-link{padding-inline:8px;font-size:13px}}
+
+#backupSchedule small{display:block;overflow-wrap:anywhere}
+#backupDays{width:55%;background:var(--tint);color:var(--ink);min-height:44px;border-radius:12px;padding-inline:12px}

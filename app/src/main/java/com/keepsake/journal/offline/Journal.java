@@ -77,6 +77,7 @@ final class Journal implements Closeable {
     static String b64(byte[] bytes){return Base64.getEncoder().encodeToString(bytes);}
     static byte[] bytes(String b){return Base64.getDecoder().decode(b);}
     void lock(){
+        if(undo!=null&&undo.hidden)forgetDelete(undo.token);
         grants.clear();
         if(vault!=null)Arrays.fill(vault,(byte)0);
         vault=null;
@@ -222,12 +223,27 @@ final class Journal implements Closeable {
             throw new IOException("This milestone is no longer on today’s list.");
         return page;
     }
+    // Compare against the logical journal day, including the user's after-midnight cutoff.
+    private String[] anniversaryArgs()throws Exception{
+        LocalDate today=LocalDate.parse(clock().getString("today"));
+        return new String[]{today.withDayOfYear(1).toString(),today.toString().substring(5)};
+    }
+    private static final String ANNIVERSARY="hidden=0 AND core IN (0,1,2) AND day<? AND substr(day,6)=?";
+    boolean hasAnniversary()throws Exception{
+        try(Cursor c=db.rawQuery("SELECT 1 FROM pages WHERE "+ANNIVERSARY+" LIMIT 1",anniversaryArgs())){
+            return c.moveToFirst();
+        }
+    }
     JSONArray list(JSONObject q)throws Exception {
         boolean hidden=q.optBoolean("hidden"),stats=q.optBoolean("stats");
         if(hidden)vaultKey();
         if(hidden&&stats)throw new IOException("Private pages are excluded from insights.");
         String filter="core<>-2 AND hidden="+(hidden?1:0);
         ArrayList<String> args=new ArrayList<>();
+        if(q.optBoolean("anniversary")){
+            filter+=" AND "+ANNIVERSARY;
+            Collections.addAll(args,anniversaryArgs());
+        }
         if(q.optBoolean("milestones"))filter+=" AND core=2";
         if(q.optBoolean("core"))filter+=" AND core>0";
         if(q.optBoolean("regular"))filter+=" AND core IN (0,1)";
@@ -335,5 +351,69 @@ final class Journal implements Closeable {
         detach(old,Collections.emptySet());
         return false;
     }
-    public void close(){lock();db.close();}
+    // The database delete is immediate. Keep only the stored row (vault ciphertext for
+    // private pages) and attachment IDs in memory until the snackbar expires.
+    private static final class Removed {
+        final String token=uuid();
+        final ContentValues row=new ContentValues();
+        final List<String> files=new ArrayList<>();
+        final File folder;
+        final boolean hidden;
+        long expires;
+        Removed(File folder,boolean hidden){this.folder=folder;this.hidden=hidden;}
+    }
+    private Removed undo;
+    String removeWithUndo(String id,boolean hidden)throws Exception{
+        checked(id);
+        if(hidden)vaultKey();
+        if(undo!=null)forgetDelete(undo.token);
+        Removed r=new Removed(folder(),hidden);
+        db.beginTransaction();
+        try{
+            try(Cursor c=db.rawQuery("SELECT id,hidden,day,summary,body,search,core FROM pages WHERE id=? AND hidden=? AND core IN (0,1)",
+                    new String[]{id,hidden?"1":"0"})){
+                if(!c.moveToFirst())throw new IOException("This page is unavailable.");
+                for(String key:new String[]{"id","day","summary","search"})r.row.put(key,c.getString(c.getColumnIndexOrThrow(key)));
+                r.row.put("hidden",c.getInt(1));r.row.put("body",c.getBlob(4));r.row.put("core",c.getInt(6));
+            }
+            try(Cursor c=db.rawQuery("SELECT id FROM files WHERE owner=?",new String[]{id})){
+                while(c.moveToNext())r.files.add(checked(c.getString(0)));
+            }
+            db.delete("files","owner=?",new String[]{id});
+            db.delete("pages","id=?",new String[]{id});
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        for(String file:r.files)grants.remove(file);
+        undo=r;r.expires=android.os.SystemClock.elapsedRealtime()+8000;
+        return r.token;
+    }
+    void forgetDelete(String token){
+        Removed r=undo;
+        if(r==null||!r.token.equals(token))return;
+        undo=null;
+        for(String file:r.files){
+            try(Cursor c=db.rawQuery("SELECT 1 FROM files WHERE id=?",new String[]{file})){
+                if(c.moveToFirst())continue;
+                new File(r.folder,file).delete();new File(r.folder,file+".thumb").delete();
+            }
+        }
+    }
+    void undoDelete(String token)throws Exception{
+        Removed r=undo;
+        if(r==null||!r.token.equals(token)||android.os.SystemClock.elapsedRealtime()>=r.expires||!r.folder.equals(folder()))
+            throw new IOException("The undo period has ended.");
+        if(r.hidden)vaultKey();
+        db.beginTransaction();
+        try{
+            // Never overwrite another edit or a page restored by sync.
+            db.insertOrThrow("pages",null,r.row);
+            for(String file:r.files){
+                if(!new File(r.folder,file).isFile())throw new IOException("Attachment unavailable.");
+                db.execSQL("INSERT INTO files VALUES(?,?)",new Object[]{file,r.row.getAsString("id")});
+            }
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        undo=null;
+    }
+    public void close(){if(undo!=null)forgetDelete(undo.token);lock();db.close();}
 }

@@ -234,8 +234,29 @@ Object.assign(actions,{
    paintMedia();logChange('remove');
  },
  view:id=>confirmAction('Open in another app?',privateMode?'The viewer receives a readable copy. Save changes first. Leaving KeepSake locks the vault.':'Your chosen viewer receives a readable copy of this file.','Open file',()=>api('view',{id})),
- delete:()=>confirmAction('Delete this memory?',page.milestone&&!privateMode?'Restore this milestone from Recovery under Connect to AI (MCP).':'This also removes the attached files from this device.',page.milestone&&!privateMode?'Move to trash':'Delete permanently',async()=>{
+ delete:()=>confirmAction('Delete this memory?',page.milestone&&!privateMode?'Restore this milestone from Recovery under Connect to AI (MCP).':'You can undo this for 8 seconds. After that, the saved page and its attachments are gone.',page.milestone&&!privateMode?'Move to trash':'Delete page',async()=>{
   if(recording)await api('cancelRec');
-  await api('delete',{id:page.id,hidden:privateMode});await go(privateMode?'vault':origin);
+  const trash=page.milestone&&!privateMode;
+  const token=await api(trash?'delete':'removeEntry',{id:page.id,hidden:privateMode});
+  if(!trash)showUndo(token);
+  await go(privateMode?'vault':origin);
  })
 });
+
+let undoTimer;
+function hideUndo(){
+ clearTimeout(undoTimer);
+ $('#undoPage')?.remove();
+}
+function showUndo(token){
+ hideUndo();clearTimeout(timer);$('#note').hidden=true;
+ document.body.insertAdjacentHTML('beforeend',`<div id="undoPage" class="row" role="status">Page deleted ${btn('undoDelete','Undo','','',token)}</div>`);
+ undoTimer=setTimeout(hideUndo,8000);
+}
+actions.undoDelete=async token=>{
+ hideUndo();
+ await api('undoDelete',{token});
+ if($('#feed'))await feed();
+ else if(route==='stats')await go('stats');
+ say('Page restored');
+};

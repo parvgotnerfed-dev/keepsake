@@ -44,6 +44,14 @@ The phone shares to-do text, dates, priorities and completion, public milestone 
 
 While connected, the phone checks for changes when opened, on changes and periodically while in use. Widget changes can trigger a check. Disconnect stops phone sync and attempts to revoke all linked sessions. If offline, reconnect and disconnect online to finish revocation. A request already sent may complete. Disconnecting retains the server copy. An explicit Delete server data request requires confirmation and a fresh Google sign-in. It clears the active account database, including shared trash and sessions. KeepSake offers no undo. Cloudflare may retain provider recovery history for up to 30 days. Other clients, previous exports, older Drive copies and local records are unaffected. Reconnecting can upload current allowed items again.
 
+## Local backups, anniversaries and Undo
+
+Automatic local backups are off by default. If you turn them on, KeepSake asks for continuing access to the folder you choose. Android Keystore protects a saved copy of your backup passphrase on this device. The schedule, folder permission and saved passphrase stay separate from exports and sync. Keep your passphrase separately to restore on another phone. Vault pages also require the vault PIN.
+
+KeepSake checks the encrypted file after writing it. Each schedule keeps the latest three verified copies and removes older unchanged copies it created. Changing the setup starts a new set. Turning backups off forgets the saved passphrase and releases folder access. Files already saved remain in the folder. Deleted pages may still be present in earlier backups.
+
+On this day uses local dates and excludes the vault and removed milestones. Undo retains the last deleted journal record in memory for up to eight seconds with its attachments kept locally. Private records stay encrypted and locking the vault ends private Undo.
+
 ## Optional Google Drive sync and backups
 
 Open Settings → Sync and Backup → Google sign-in to enable automatic sync. KeepSake uses the drive.appdata permission to read, write and remove superseded records in its private folder on the Google Drive account you select. It cannot browse your other Drive files. Edits and deletions can sync in the background and across devices. Sign out to stop future sync on this device. Existing copies remain in Drive.

@@ -11,6 +11,7 @@
     <application android:label="KeepSake" android:icon="@drawable/keepsake"
         android:theme="@style/KeepSake" android:allowBackup="false" android:fullBackupContent="false"
         android:usesCleartextTraffic="false" android:dataExtractionRules="@xml/no_backup">
+        <service android:name=".LocalBackups" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
         <receiver android:name=".Reminders" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>

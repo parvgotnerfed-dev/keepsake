@@ -65,7 +65,15 @@ window.store=store;window.clock=clock;window.Keep={call(id,op,raw){
    r={total:monthTasks.length,done:monthTasks.filter(x=>x.done).length};
  }
  if(op==='prefs'){Object.assign(testSettings,a);r=clock}
- if(op==='list')r=store.filter(p=>!!p.hidden===!!a.hidden&&(!a.day||a.day===p.day)&&(!a.core||p.chapter)&&(!a.regular||!p.milestone)&&(!a.milestones||p.milestone)&&(!a.q||p.plain.includes(a.q))).slice(a.offset||0,a.stats?undefined:(a.offset||0)+12);
+ const anniversary=p=>!p.hidden&&!p.moodOnly&&p.day.slice(5)===clock.today.slice(5)&&p.day.slice(0,4)<clock.today.slice(0,4);
+ if(op==='hasAnniversary')r=store.some(anniversary);
+ if(op==='removeEntry'){window.deleted=store.splice(store.findIndex(p=>p.id===a.id),1)[0];r='test-token'}
+ if(op==='undoDelete'&&a.token==='test-token')store.unshift(window.deleted);
+ if(op==='autoState')r=window.localSchedule||{on:false,days:7};
+ if(op==='autoFolder')window.localSchedule={on:true,days:a.days,folder:'My backups',last:Date.now()};
+ if(op==='autoOff')window.localSchedule={on:false,days:7};
+ if(op==='autoNow')window.savedNow=true;
+ if(op==='list')r=store.filter(p=>(!a.anniversary||anniversary(p))&&!!p.hidden===!!a.hidden&&(!a.day||a.day===p.day)&&(!a.core||p.chapter)&&(!a.regular||!p.milestone)&&(!a.milestones||p.milestone)&&(!a.q||p.plain.includes(a.q))).slice(a.offset||0,a.stats?undefined:(a.offset||0)+12);
  if(op==='open')r=store.find(p=>p.id===a.id);
  if(op==='save'){
    if(a.fromPrivate&&!a.hidden&&a.pin!=='123456'){queueMicrotask(()=>receive(id,'Incorrect PIN'));return}
@@ -123,6 +131,29 @@ with sync_playwright() as pw:
     pg.evaluate("window.nextSheet='support';visit()");act('supportNow')
     assert pg.evaluate('window.donation') and not pg.locator('.sheet').count()
     pg.evaluate('window.donation=false')
+    assert not pg.locator('[data-act=anniversary]').count()
+    pg.evaluate("store.push({hidden:true,id:'vault1',day:'2025-12-28',title:'Never show'});go('home')")
+    assert not pg.locator('[data-act=anniversary]').count()
+    pg.evaluate("store.push({id:'old1',day:'2024-12-28',title:'First train ride',plain:'A winter morning',html:'A winter morning',tags:[],media:[],rate:0});go('home')")
+    pg.wait_for_selector('[data-act=anniversary]');snap('anniversary');check()
+    pg.tap('.recent h2');assert pg.is_visible('[data-act=anniversary]') and not pg.is_visible('#feed')
+    act('anniversary');assert 'First train ride' in pg.inner_text('#feed') and 'Never show' not in pg.inner_text('#feed')
+    act('edit','old1');act('options');act('delete');act('confirm')
+    assert pg.is_visible('#undoPage') and 'First train ride' not in pg.inner_text('#feed')
+    snap('undo');act('undoDelete');assert 'First train ride' in pg.inner_text('#feed')
+    pg.evaluate("store.length=0");act('go','home');pg.tap('.recent h2')
+    assert not pg.locator('[data-act=anniversary]').count()
+    act('go','settings');act('section','sync');act('section','encrypted');act('configureBackup')
+    pg.select_option('#backupDays','1');pg.fill('#backupSecret','fictional example');act('chooseBackupFolder')
+    assert not pg.evaluate('window.localSchedule')
+    assert 'match' in pg.inner_text('#backupIssue')
+    pg.fill('#backupRepeat','fictional example');snap('local-setup');act('chooseBackupFolder')
+    assert 'Daily' in pg.inner_text('#backupSchedule') and 'My backups' in pg.inner_text('#backupSchedule')
+    assert 'fictional example' not in pg.content()
+    act('backupNow');assert pg.evaluate('window.savedNow');snap('local-status')
+    act('stopBackups');act('dismiss');assert pg.evaluate('window.localSchedule.on')
+    act('stopBackups');act('confirm');assert 'Set up' in pg.inner_text('#backupSchedule')
+    act('go','home')
     # Long body, saved caret at the bottom, title typed at the top.
     act('stepDay',-1);act('new')
     pg.fill('#writing','Long entry\n'*90)

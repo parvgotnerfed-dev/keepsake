@@ -1,4 +1,10 @@
-# KeepSake 4.3.6
+# KeepSake 4.3.7
+
+- **On this day** appears beside Recent memories only when earlier years have matching journal entries or milestones. It follows your journal day and excludes the vault.
+- In **Settings → Sync and Backup → Encrypted backups**, set up daily or weekly local backups. Choose a folder and keep your passphrase safe. The first copy runs immediately. Android schedules later copies and may delay them. Use **Restore** with the saved .kps file and passphrase.
+- After deleting a journal page, tap **Undo** within eight seconds to recover the saved page and its attachments. Locking the vault ends Undo for private pages. Milestones keep their existing recovery options.
+
+## Historical notes for 4.3.6
 
 Tap **Remind me** in **Settings → Preferences → Daily check-in** to show or hide the time, topics, test button and Android alert settings. Check-ins rearm when you reopen KeepSake. A delayed check-in can still arrive during the same journal day. Completed topics are skipped and tests do not use up the daily reminder.
 

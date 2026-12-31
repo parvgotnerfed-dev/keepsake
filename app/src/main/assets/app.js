@@ -87,11 +87,19 @@ async function feed(more=false){
  const target=$('#feed'),r=route,id=++revision;
  if(!target)return;
  if(!more)offset=0;
- const data=await api('list',{offset,hidden:r==='vault',q:r==='search'||r==='markSearch'?search:'',core:r==='core',regular:r==='search',milestones:r==='marks'||r==='markSearch'});
+ const data=await api('list',{offset,hidden:r==='vault',q:r==='search'||r==='markSearch'?search:'',core:r==='core',regular:r==='search',anniversary:r==='anniversary',milestones:r==='marks'||r==='markSearch'});
+ const matching=r==='home'&&!more&&await api('hasAnniversary');
  if(id!==revision||route!==r)return;
+ if(r==='home'&&!more){
+   const header=$('.memory-heading');
+   if(header){
+     header.querySelector('[data-act=anniversary]')?.remove();
+     if(matching)header.insertAdjacentHTML('beforeend',btn('anniversary','On this day','','anniversary-link'));
+   }
+ }
  if(!more)target.innerHTML='';
  $('#load')?.remove();offset+=data.length;
- if(!offset)target.innerHTML=r==='markSearch'?empty('No matching milestones','Try another title or word.'):r==='marks'?'<div class="first-memory">'+icon('flag',30)+'<div><h3>Your first milestone</h3><p>Save a first, a small win or a turning point.</p></div></div>':r==='home'?'<div class="first-memory">'+icon('book',30)+'<div><h3>Your first page awaits</h3><p>Save a thought, photo or voice note.</p></div></div>':r==='search'?empty('No matching pages','Try another word or mood tag.'):r==='vault'?empty('Under lock and key','Private pages stay out of search, insights and Wrapped.'):r==='core'?empty('The start of a chapter','Open Milestones to start your timeline.'):empty('Your first page awaits','A line, a photo or a little voice note is enough.');
+ if(!offset)target.innerHTML=r==='anniversary'?empty('No memories from earlier years','Come back another day.'):r==='markSearch'?empty('No matching milestones','Try another title or word.'):r==='marks'?'<div class="first-memory">'+icon('flag',30)+'<div><h3>Your first milestone</h3><p>Save a first, a small win or a turning point.</p></div></div>':r==='home'?'<div class="first-memory">'+icon('book',30)+'<div><h3>Your first page awaits</h3><p>Save a thought, photo or voice note.</p></div></div>':r==='search'?empty('No matching pages','Try another word or mood tag.'):r==='vault'?empty('Under lock and key','Private pages stay out of search, insights and Wrapped.'):r==='core'?empty('The start of a chapter','Open Milestones to start your timeline.'):empty('Your first page awaits','A line, a photo or a little voice note is enough.');
  else{
    target.insertAdjacentHTML('beforeend',data.map(r==='marks'||r==='markSearch'?milestoneRow:r==='core'?chapterCard:memory).join(''));
    if(data.length===12)target.insertAdjacentHTML('beforeend',btn('more',r==='marks'||r==='markSearch'?'More milestones':'More memories','next','full','','id="load"'));
@@ -99,7 +107,7 @@ async function feed(more=false){
 }
 async function go(to='home'){
  const id=++revision;
- if(privateMode&&to!=='vault'){await api('lock');privateMode=false}
+ if(privateMode&&to!=='vault'){hideUndo();await api('lock');privateMode=false}
  if(!privateMode)await api('clear');
  if(id!==revision)return;
  if(route==='editor')disposeEditor();
@@ -113,6 +121,8 @@ async function go(to='home'){
  if(to==='marks'){if(selected('marks')>stamp.today)chosenDay.marks='';view=milestones()}
  if(to==='todo')view=todoView();
 
+ if(to==='anniversary')view=title('On this day',ib('go','back','Back to Journal','home'))+
+   '<p>'+esc(fmt(stamp.today,{month:'long',day:'numeric'}))+' in earlier years</p><div id="feed" class="col anniversary-feed"></div>';
  if(to==='settings'){section='';view=settings()}
  if(to==='stats'){month=stamp.today.slice(0,7);view=statsView()}
  if(to==='markSearch')view=title('Find a milestone',ib('go','back','Back to milestones','marks'))+`<input id="query" type="search" aria-label="Search milestones" placeholder="Search milestones" value="${esc(search)}"><div class="col marks-list" id="feed" style="margin-top:18px"></div>`;
@@ -135,7 +145,7 @@ async function go(to='home'){
  if(id===revision&&$('#feed'))await feed();
 }
 Object.assign(actions,{
- go,more:()=>feed(true),search:()=>{search='';return go(route==='marks'?'markSearch':'search')},
+ go,anniversary:()=>go('anniversary'),more:()=>feed(true),search:()=>{search='';return go(route==='marks'?'markSearch':'search')},
  day:async d=>{
    const entries=await api('list',{day:d,regular:true});
    if(entries.length>1)return modal(fmt(d),entries.map(memory).join(''));
@@ -160,17 +170,19 @@ window.wake=async(resumed=false)=>{
  if(resumed)api('color',{skin:pref.skin,color:skins[pref.skin][1],dark:[3,4,13].includes(pref.skin)});
  const current=await api('clock'),changed=current.today!==stamp.today||current.late!==stamp.late;
  stamp=current;
- if(changed&&['home','todo','marks'].includes(route))await go(route);
+ if(changed&&['home','todo','marks','anniversary'].includes(route))await go(route);
  else if(resumed&&$('#overlay').hidden&&!privateMode){
    if(route==='todo')await loadTasks();
-   if(route==='home'||route==='core'||route==='marks')await feed();
+   if(route==='home'||route==='core'||route==='marks'||route==='anniversary')await feed();
    if(route==='settings'&&section==='preferences')await refreshReminder();
+   if(route==='settings'&&section==='encrypted')await refreshSchedule();
    if(route==='stats')await go('stats');
  }
  if(resumed&&playing)syncAudio();
  if(resumed)await visit();
 };
 window.sleepApp=async relock=>{
+ if(privateMode)hideUndo();
  document.body.classList.add('resting');
  if(recording){stopMeter();recording=false;recordUI();endCapture()}
  if(tape||pausedVoice)tapeDone();

@@ -26,7 +26,7 @@ import java.util.concurrent.*;
 
 public final class MainActivity extends ComponentActivity {
     static final String HOST="appassets.androidplatform.net";
-    static final int PICK=40,MIC=41,GOOGLE=42,LOCAL=43,NOTIFY=44;
+    static final int PICK=40,MIC=41,GOOGLE=42,LOCAL=43,NOTIFY=44,FOLDER=45;
     final ExecutorService io=SyncManager.local;
     boolean editing,privateSession;
     WebView web;
@@ -141,7 +141,9 @@ public final class MainActivity extends ComponentActivity {
         web.addJavascriptInterface(new Bridge(),"Keep");
         io.execute(()->{
             try{
-                journal=new Journal(this);media=new Media(this,journal);SyncManager.attach(this);
+                journal=new Journal(this);media=new Media(this,journal);
+                Journal.remove(new File(getCacheDir(),"auto-backup"));LocalBackups.checkSchedule(this);
+                SyncManager.attach(this);
                 runOnUiThread(this::reveal);
             }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Unable to open journal storage.",Toast.LENGTH_LONG).show());}
         });
@@ -251,6 +253,25 @@ public final class MainActivity extends ComponentActivity {
                         case "color":
                             Skin.settings(MainActivity.this).edit().putInt("skin",a.optInt("skin")).apply();
                             runOnUiThread(()->{if(!gated)tint(a.optString("color"),a.optBoolean("dark"));});break;
+                        case "autoFolder":
+                            runOnUiThread(()->{
+                                if(gated||away||pending!=0){reply(id,null,"Finish the open request first.");return;}
+                                pending=id;request=a;
+                                try{startActivityForResult(LocalBackups.picker(),FOLDER);}
+                                catch(Exception ex){cancel("Unable to open the folder picker.");}
+                            });return;
+                        case "autoOff":LocalBackups.disable(MainActivity.this);result=LocalBackups.state(MainActivity.this);break;
+                        case "autoNow":LocalBackups.write(MainActivity.this,null);result=LocalBackups.state(MainActivity.this);break;
+                        case "autoState":result=LocalBackups.state(MainActivity.this);break;
+                        case "hasAnniversary":result=journal.hasAnniversary();break;
+                        case "removeEntry":{
+                            String token=journal.removeWithUndo(a.getString("id"),hidden);
+                            new android.os.Handler(getMainLooper()).postDelayed(()->io.execute(()->{
+                                if(!destroyed)journal.forgetDelete(token);
+                            }),8000);
+                            result=token;break;
+                        }
+                        case "undoDelete":journal.undoDelete(a.getString("token"));break;
                         case "list": result=journal.list(a);break;
                         case "open": result=journal.open(a.getString("id"),hidden);break;
                         case "mood": result=journal.mood(a);break;
@@ -287,10 +308,10 @@ public final class MainActivity extends ComponentActivity {
                     if(op.equals("prefs")||(op.equals("save")&&a.getJSONObject("page").optBoolean("milestone"))||deletedMilestone||
                             (op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         SyncManager.edited(MainActivity.this);
-                    else if(op.equals("save")||op.equals("delete")||op.equals("removePin")||op.equals("unlock")||
+                    else if(op.equals("save")||op.equals("delete")||op.equals("removeEntry")||op.equals("undoDelete")||op.equals("removePin")||op.equals("unlock")||
                             (op.equals("mood")&&(a.has("tags")||a.has("rate"))))
                         SyncManager.driveEdited(MainActivity.this);
-                    if(op.equals("save")||op.equals("delete")||op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
+                    if(op.equals("save")||op.equals("delete")||op.equals("removeEntry")||op.equals("undoDelete")||op.equals("prefs")||(op.equals("tasks")&&!a.optString("op","list").equals("list")))
                         Widgets.refresh(MainActivity.this);
                     reply(id,result,"");
                 }catch(Exception e){fail(id,e);}
@@ -497,13 +518,24 @@ public final class MainActivity extends ComponentActivity {
         documentResult(code,status,data);
     }
     void documentResult(int code,int status,Intent data){
-        if(code!=PICK && code!=GOOGLE && code!=LOCAL)return;
+        if(code!=PICK && code!=GOOGLE && code!=LOCAL && code!=FOLDER)return;
         if(pending==0)return;
         if(status!=RESULT_OK||data==null){cancel("Cancelled");return;}
         try{
             if(code==GOOGLE){authorized(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data));return;}
             Uri uri=data.getData();
             if(uri==null||!"content".equals(uri.getScheme())){cancel("Choose a document.");return;}
+            if(code==FOLDER){
+                int call=pending,days=request.optInt("days");char[] pass=request.optString("pass").toCharArray();
+                pending=0;request=null;
+                io.execute(()->{
+                    try{
+                        LocalBackups.configure(this,uri,days,pass);
+                        reply(call,LocalBackups.state(this),null);
+                    }catch(Exception ex){fail(call,ex);}
+                });
+                return;
+            }
             if(code==LOCAL){transfer(null,uri);return;}
             int id=pending;String purpose=request.optString("purpose");pending=0;request=null;
             io.execute(()->{try{reply(id,media.pick(uri,purpose),"");}catch(Exception ex){fail(id,ex);}});
