@@ -190,14 +190,17 @@ async function route(r,e) {
     }
     const result=await send(e,owner,{op,key,body:await input(r)})
     // Old clients reject new skin IDs. Deliver a compatible fallback to them.
-    if(op==='sync'&&r.headers.get('X-KeepSake-Format')!=='2'){
+    if(op==='sync'&&r.headers.get('X-KeepSake-Format')!=='3'){
       for(const row of [...result.items,...result.replies])
-        if(row.kind==='setting'&&row.id==='skin'&&row.value===12)row.value=1
+        if(row.kind==='setting'&&row.id==='skin'){
+          if(row.value===13)row.value=4
+          if(row.value===12&&r.headers.get('X-KeepSake-Format')!=='2')row.value=1
+        }
     }
     if(op==='mcp'&&result?.result?.serverInfo){
       result.result.serverInfo.title='KeepSake'
       result.result.serverInfo.websiteUrl=base+'/'
-      result.result.serverInfo.version='4.3.1'
+      result.result.serverInfo.version='4.3.2'
       result.result.serverInfo.icons=[{src:base+'/icon.png',mimeType:'image/png',sizes:['128x128']}]
     }
     if(op==='mcp'&&result?.result?.tools){
