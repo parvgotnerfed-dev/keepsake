@@ -1,0 +1,83 @@
+name: Publish KeepSake v4.3.5
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-once.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.before == '6877299ce80e8d16502c4aea55297346a4783100'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 64b06a6ec96ec02d9cedd1ad6e6b5d1dc6216d86
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: |
+          node --test server/test/*.test.mjs tests/*.test.js
+          python3 tests/privacy.py
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          bash gradlew --no-daemon -PandroidScreens :app:lintVitalRelease :app:testDebugUnitTest
+  interface:
+    if: github.event.before == '6877299ce80e8d16502c4aea55297346a4783100'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 64b06a6ec96ec02d9cedd1ad6e6b5d1dc6216d86
+          persist-credentials: false
+      - run: |
+          python3 -m pip install playwright==1.52.0
+          CHROMIUM=$(which google-chrome) python3 tests/ui.py
+  release:
+    needs: [verify, interface]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify digest, certificate and app identity before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=KeepSake-4.3.5.apk
+          gh api "repos/$GH_REPO/git/blobs/afc1d9727731ac6038daece1e9b3ab87c771a234" --jq .content | base64 -d > "$apk"
+          echo "a97a2cef1b1990af062dd4e04a19d246e0b8240c15100cd5c9e75506d25c8e6b  $apk" | sha256sum -c -
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          if [ ! -x "$bt/apksigner" ]; then bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); fi
+          "$bt/apksigner" verify --print-certs "$apk" > cert
+          grep -i 714754188e5045e83ddf0ba784392e22e59270c9dd85ee47531f0e7128469988 cert
+          "$bt/aapt" dump badging "$apk" > info
+          grep -F "package: name='com.keepsake.journal.offline' versionCode='22' versionName='4.3.5'" info
+          grep -q android.permission.INTERNET info
+          grep -q android.permission.POST_NOTIFICATIONS info
+          grep -q android.permission.SCHEDULE_EXACT_ALARM info
+          grep -q android.permission.REQUEST_INSTALL_PACKAGES info
+          if grep -q application-debuggable info; then exit 1; fi
+          cat > notes <<'NOTES'
+          Install over KeepSake 4.3.4 or 4.3.3 without uninstalling.
+
+          - Open Settings → Preferences → Daily check-in and select Journal, Milestones, To-do or any combination. All three are selected by default.
+          - Only the categories you select can trigger a reminder or appear in its text. Your choices stay on this phone, even if you switch check-ins off and back on.
+          - KeepSake sends at most one daily notification. Use Send test to check delivery separately. For reminders at the chosen time, tap Precise timing if shown and grant Alarms & reminders access.
+          - Includes the new tab order and expandable milestone timeline from 4.3.4.
+
+          SHA-256 a97a2cef1b1990af062dd4e04a19d246e0b8240c15100cd5c9e75506d25c8e6b
+          NOTES
+          gh release create v4.3.5 "$apk" --target 64b06a6ec96ec02d9cedd1ad6e6b5d1dc6216d86 --title "KeepSake v4.3.5" --notes-file notes --latest
+          gh api "repos/$GH_REPO/releases/tags/v4.3.5" > receipt
+          jq -e '.draft == false and .prerelease == false and .target_commitish == "64b06a6ec96ec02d9cedd1ad6e6b5d1dc6216d86" and (.assets | length) == 1 and .assets[0].name == "KeepSake-4.3.5.apk" and .assets[0].digest == "sha256:a97a2cef1b1990af062dd4e04a19d246e0b8240c15100cd5c9e75506d25c8e6b"' receipt
+          jq -r '.html_url,.assets[0].browser_download_url,.assets[0].digest' receipt
